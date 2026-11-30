@@ -1,19 +1,22 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import {
-  useTable,
-  type ColumnFiltersState,
-  type SortingState,
-} from "@tanstack/react-table"
+
+import { useTable, type SortingState } from "@tanstack/react-table"
+
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { Edit, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react"
+import { getApiErrorMessage } from "@/lib/api-error"
+import { Edit, MoreHorizontal, Plus, Search, Trash2, X } from "lucide-react"
+
 import { toast } from "sonner"
+import { generateSlug } from "@/util/generate-slug"
 import { useSearchParams } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+
 import {
   Dialog,
   DialogContent,
@@ -22,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,6 +33,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+
 import {
   Table,
   TableBody,
@@ -37,6 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+
 import {
   getBrands,
   createBrand,
@@ -45,185 +51,284 @@ import {
   type GetBrandsParams,
   type CreateBrandPayload,
   type UpdateBrandPayload,
+  type Brand,
 } from "@/service/brand.service"
+
 import { brandSchema, type BrandFormData } from "@/schemas/brandSchema"
 
 import { columns, type BrandTableRowWithActions } from "./column"
 import { features } from "./data-table-features"
 import BrandTableSkeleton from "../skeletons/BrandTableSkeleton"
 
-const PAGE_SIZE = 10
+// --------------------------------------------------
+// Constants
+// --------------------------------------------------
+
+const DEFAULT_PAGE_SIZE = 10
+
+const DEFAULT_SORT_BY = "createdAt" as const
+
+const DEFAULT_SORT_ORDER = "desc" as const
+
+const ALLOWED_SORT_FIELDS = ["name", "createdAt", "updatedAt"] as const
+
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100]
+
 const EMPTY_BRANDS: BrandTableRowWithActions[] = []
 
-type BrandPageData = {
-  items: BrandTableRowWithActions[]
-  page: number
-  total: number
-  totalPages: number
-}
+// --------------------------------------------------
+// Helpers
+// --------------------------------------------------
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null
+const mapBrandToTableRow = (brand: Brand): BrandTableRowWithActions => ({
+  id: brand.id,
+  name: brand.name,
+  slug: brand.slug,
+  description: brand.description,
+  imageUrl: brand.imageUrl,
+  isActive: brand.isActive,
+  createdAt: brand.createdAt,
+})
 
-const parseBrandPage = (
-  response: unknown,
-  requestedPage: number
-): BrandPageData => {
-  if (!isRecord(response)) {
-    throw new Error("The brands API returned an invalid response.")
-  }
-
-  const payload = isRecord(response.items)
-    ? response
-    : { items: response.items, pagination: response.pagination }
-
-  const rawItems = Array.isArray(payload.items) ? payload.items : []
-
-  const items = rawItems.map((item, index): BrandTableRowWithActions => {
-    if (!isRecord(item)) {
-      throw new Error(
-        `The brands API returned an invalid brand at row ${index + 1}.`
-      )
-    }
-
-    const id = typeof item.id === "string" ? item.id : undefined
-    const name = typeof item.name === "string" ? item.name : undefined
-    const slug = typeof item.slug === "string" ? item.slug : undefined
-    const description =
-      item.description === null
-        ? null
-        : typeof item.description === "string"
-          ? item.description
-          : null
-    const imageUrl =
-      item.imageUrl === null
-        ? null
-        : typeof item.imageUrl === "string"
-          ? item.imageUrl
-          : null
-    const isActive = typeof item.isActive === "boolean" ? item.isActive : false
-    const createdAt =
-      typeof item.createdAt === "string" ? item.createdAt : undefined
-
-    if (!id || !name || !slug || createdAt === undefined) {
-      throw new Error(
-        `The brands API returned incomplete data at row ${index + 1}.`
-      )
-    }
-
-    return {
-      id,
-      name,
-      slug,
-      description,
-      imageUrl,
-      isActive,
-      createdAt,
-    }
-  })
-
-  const pagination = isRecord(payload.pagination)
-    ? payload.pagination
-    : {
-        page: requestedPage,
-        limit: PAGE_SIZE,
-        total: items.length,
-        totalPages: 1,
-      }
-
-  const totalPages =
-    typeof pagination.totalPages === "number" ? pagination.totalPages : 1
-
-  return {
-    items,
-    page: pagination.page as number,
-    total: pagination.total as number,
-    totalPages,
-  }
-}
+// --------------------------------------------------
+// Component
+// --------------------------------------------------
 
 const BrandDataTable = () => {
   const [searchParams, setSearchParams] = useSearchParams()
-  const page = Math.max(1, Number(searchParams.get("page")) || 1)
-  const limit = Math.max(1, Number(searchParams.get("limit")) || PAGE_SIZE)
-  const searchParam = searchParams.get("search") ?? ""
-
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-  const [searchInput, setSearchInput] = useState(searchParam)
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [editingBrand, setEditingBrand] =
-    useState<BrandTableRowWithActions | null>(null)
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [brandToDelete, setBrandToDelete] =
-    useState<BrandTableRowWithActions | null>(null)
 
   const queryClient = useQueryClient()
 
-  const applySearch = () => {
-    const nextSearch = searchInput.trim()
+  // --------------------------------------------------
+  // URL Parameters
+  // --------------------------------------------------
+
+  const page = Math.max(1, Math.floor(Number(searchParams.get("page")) || 1))
+
+  const limit = Math.min(
+    100,
+    Math.max(
+      1,
+      Math.floor(Number(searchParams.get("limit")) || DEFAULT_PAGE_SIZE)
+    )
+  )
+
+  const searchParam = searchParams.get("search") ?? ""
+
+  // Validate sorting parameters from URL
+  const rawSortBy = searchParams.get("sortBy")
+
+  const sortBy: GetBrandsParams["sortBy"] = ALLOWED_SORT_FIELDS.includes(
+    rawSortBy as (typeof ALLOWED_SORT_FIELDS)[number]
+  )
+    ? (rawSortBy as GetBrandsParams["sortBy"])
+    : DEFAULT_SORT_BY
+
+  const rawSortOrder = searchParams.get("sortOrder")
+
+  const sortOrder: "asc" | "desc" =
+    rawSortOrder === "asc" ? "asc" : DEFAULT_SORT_ORDER
+
+  // --------------------------------------------------
+  // Local States
+  // --------------------------------------------------
+
+  const [searchInput, setSearchInput] = useState(searchParam)
+
+  const [dialogOpen, setDialogOpen] = useState(false)
+
+  const [editingBrand, setEditingBrand] =
+    useState<BrandTableRowWithActions | null>(null)
+
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+
+  const [brandToDelete, setBrandToDelete] =
+    useState<BrandTableRowWithActions | null>(null)
+
+  // Keep the input synchronized with browser navigation
+  useEffect(() => {
+    setSearchInput(searchParam)
+  }, [searchParam])
+
+  // --------------------------------------------------
+  // Sorting State
+  // --------------------------------------------------
+
+  const sorting: SortingState = useMemo(
+    () => [
+      {
+        id: sortBy ?? "createdAt",
+        desc: sortOrder === "desc",
+      },
+    ],
+    [sortBy, sortOrder]
+  )
+  // --------------------------------------------------
+  // URL Update Functions
+  // --------------------------------------------------
+
+  const updateSearchParams = (updates: Record<string, string | null>) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
-      if (nextSearch) {
-        next.set("search", nextSearch)
-      } else {
-        next.delete("search")
-      }
-      next.set("page", "1")
-      next.set("limit", String(limit))
+
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value === null || value === "") {
+          next.delete(key)
+        } else {
+          next.set(key, value)
+        }
+      })
+
       return next
     })
   }
 
-  const updatePage = (nextPage: number) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev)
-      next.set("page", String(nextPage))
-      next.set("limit", String(limit))
-      if (searchParam) next.set("search", searchParam)
-      return next
+  // --------------------------------------------------
+  // Search
+  // --------------------------------------------------
+
+  const applySearch = () => {
+    const nextSearch = searchInput.trim().slice(0, 100)
+
+    updateSearchParams({
+      search: nextSearch || null,
+      page: "1",
     })
   }
+
+  const clearSearch = () => {
+    setSearchInput("")
+
+    updateSearchParams({
+      search: null,
+      page: "1",
+    })
+  }
+
+  // --------------------------------------------------
+  // Pagination
+  // --------------------------------------------------
+
+  const updatePage = (nextPage: number) => {
+    if (nextPage < 1) return
+
+    updateSearchParams({
+      page: String(nextPage),
+    })
+  }
+
+  const updateLimit = (nextLimit: number) => {
+    updateSearchParams({
+      limit: String(nextLimit),
+      page: "1",
+    })
+  }
+
+  // --------------------------------------------------
+  // Sorting Handler
+  // --------------------------------------------------
+
+  const handleSortingChange = (
+    updater: SortingState | ((old: SortingState) => SortingState)
+  ) => {
+    const nextSorting =
+      typeof updater === "function" ? updater(sorting) : updater
+
+    const selectedSort = nextSorting[0]
+
+    // Reset to default sorting if no column is selected
+    if (!selectedSort) {
+      updateSearchParams({
+        sortBy: DEFAULT_SORT_BY,
+        sortOrder: DEFAULT_SORT_ORDER,
+        page: "1",
+      })
+
+      return
+    }
+
+    // Only allow backend-supported sorting fields
+    if (
+      !ALLOWED_SORT_FIELDS.includes(
+        selectedSort.id as (typeof ALLOWED_SORT_FIELDS)[number]
+      )
+    ) {
+      return
+    }
+
+    updateSearchParams({
+      sortBy: selectedSort.id,
+      sortOrder: selectedSort.desc ? "desc" : "asc",
+      page: "1",
+    })
+  }
+
+  // --------------------------------------------------
+  // API Parameters
+  // --------------------------------------------------
 
   const params: GetBrandsParams = useMemo(
     () => ({
       page,
       limit,
-      sortBy: sorting[0]?.id,
-      sortOrder: sorting[0]?.desc ? "desc" : "asc",
       search: searchParam || undefined,
+      sortBy,
+      sortOrder,
     }),
-    [page, limit, sorting, searchParam]
+    [page, limit, searchParam, sortBy, sortOrder]
   )
 
-  const { data, isPending, isFetching, isError, error } =
-    useQuery<BrandPageData>({
-      queryKey: ["brands", params],
-      queryFn: async () => parseBrandPage(await getBrands(params), page),
-      placeholderData: (previousData) => previousData,
-    })
+  // --------------------------------------------------
+  // Fetch Brands
+  // --------------------------------------------------
 
-  const rows = data?.items ?? EMPTY_BRANDS
+  const { data, isPending, isFetching, isError, error } = useQuery({
+    queryKey: ["brands", params],
+
+    queryFn: () => getBrands(params),
+
+    placeholderData: (previousData) => previousData,
+  })
+
+  // Convert API brands into table rows
+  const rows = useMemo(
+    () => data?.items.map(mapBrandToTableRow) ?? EMPTY_BRANDS,
+    [data]
+  )
+
+  const totalBrands = data?.pagination.total ?? 0
+
+  const currentPage = data?.pagination.page ?? page
+
+  const totalPages = data?.pagination.totalPages ?? 1
+
+  const canGoNext = currentPage < totalPages
+
+  // --------------------------------------------------
+  // Table
+  // --------------------------------------------------
 
   const table = useTable({
     features,
+
     data: rows,
+
     columns,
+
     state: {
       sorting,
-      columnFilters,
     },
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
+
+    onSortingChange: handleSortingChange,
   })
 
-  const currentPage = data?.page ?? page
-  const totalPages = data?.totalPages ?? 1
-  const canGoNext = currentPage < totalPages
+  // --------------------------------------------------
+  // Form Setup
+  // --------------------------------------------------
 
-  // Form setup
   const form = useForm<BrandFormData>({
     resolver: zodResolver(brandSchema),
+
     defaultValues: {
       name: "",
       slug: "",
@@ -231,20 +336,49 @@ const BrandDataTable = () => {
     },
   })
 
+  const brandName = form.watch("name")
+
+  const { setValue } = form
+
+  useEffect(() => {
+    const slug = generateSlug(brandName)
+
+    setValue("slug", slug, {
+      shouldValidate: true,
+    })
+  }, [brandName, setValue])
+
+  // --------------------------------------------------
+  // Create Mutation
+  // --------------------------------------------------
+
   const createMutation = useMutation({
     mutationFn: (payload: CreateBrandPayload) => createBrand(payload),
+
     onSuccess: () => {
       toast.success("Brand created successfully")
-      queryClient.invalidateQueries({ queryKey: ["brands"] })
+
+      queryClient.invalidateQueries({
+        queryKey: ["brands"],
+      })
+
       setDialogOpen(false)
-      form.reset({ name: "", slug: "", description: "" })
+
+      form.reset({
+        name: "",
+        slug: "",
+        description: "",
+      })
     },
+
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to create brand"
-      )
+      toast.error(getApiErrorMessage(error))
     },
   })
+
+  // --------------------------------------------------
+  // Update Mutation
+  // --------------------------------------------------
 
   const updateMutation = useMutation({
     mutationFn: ({
@@ -254,53 +388,81 @@ const BrandDataTable = () => {
       id: string
       payload: UpdateBrandPayload
     }) => updateBrand(id, payload),
+
     onSuccess: () => {
       toast.success("Brand updated successfully")
-      queryClient.invalidateQueries({ queryKey: ["brands"] })
+
+      queryClient.invalidateQueries({
+        queryKey: ["brands"],
+      })
+
       setDialogOpen(false)
+
       setEditingBrand(null)
-      form.reset({ name: "", slug: "", description: "" })
+
+      form.reset({
+        name: "",
+        slug: "",
+        description: "",
+      })
     },
+
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to update brand"
-      )
+      toast.error(getApiErrorMessage(error))
     },
   })
 
+  // --------------------------------------------------
+  // Delete Mutation
+  // --------------------------------------------------
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteBrand(id),
+
     onSuccess: () => {
       toast.success("Brand deleted successfully")
-      queryClient.invalidateQueries({ queryKey: ["brands"] })
+
+      queryClient.invalidateQueries({
+        queryKey: ["brands"],
+      })
+
       setDeleteDialogOpen(false)
+
       setBrandToDelete(null)
     },
+
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to delete brand"
-      )
+      toast.error(getApiErrorMessage(error))
     },
   })
 
   const handleOpenCreate = () => {
     setEditingBrand(null)
-    form.reset({ name: "", slug: "", description: "" })
+
+    form.reset({
+      name: "",
+      slug: "",
+      description: "",
+    })
+
     setDialogOpen(true)
   }
 
   const handleOpenEdit = (brand: BrandTableRowWithActions) => {
     setEditingBrand(brand)
+
     form.reset({
       name: brand.name,
       slug: brand.slug,
       description: brand.description ?? "",
     })
+
     setDialogOpen(true)
   }
 
   const handleDelete = (brand: BrandTableRowWithActions) => {
     setBrandToDelete(brand)
+
     setDeleteDialogOpen(true)
   }
 
@@ -310,6 +472,10 @@ const BrandDataTable = () => {
     }
   }
 
+  // --------------------------------------------------
+  // Form Submit
+  // --------------------------------------------------
+
   const onSubmit = (data: BrandFormData) => {
     const payload: CreateBrandPayload = {
       name: data.name,
@@ -318,29 +484,50 @@ const BrandDataTable = () => {
     }
 
     if (editingBrand) {
-      updateMutation.mutate({ id: editingBrand.id, payload })
+      updateMutation.mutate({
+        id: editingBrand.id,
+        payload,
+      })
     } else {
       createMutation.mutate(payload)
     }
   }
 
+  // --------------------------------------------------
+  // Render
+  // --------------------------------------------------
+
   return (
     <div className="space-y-4">
+      {/* Toolbar */}
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row">
           <Input
-            placeholder="Search brand name or slug..."
+            placeholder="Search brand name..."
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") applySearch()
+              if (event.key === "Enter") {
+                applySearch()
+              }
             }}
             className="sm:max-w-sm lg:w-md"
           />
-          <Button onClick={applySearch}>
-            <Search className="mr-1 size-4" />
-            Search
-          </Button>
+
+          <div className="flex gap-2">
+            <Button onClick={applySearch}>
+              <Search className="mr-1 size-4" />
+              Search
+            </Button>
+
+            {searchParam && (
+              <Button variant="outline" onClick={clearSearch}>
+                <X className="mr-1 size-4" />
+                Clear
+              </Button>
+            )}
+          </div>
         </div>
 
         <Button onClick={handleOpenCreate}>
@@ -348,6 +535,8 @@ const BrandDataTable = () => {
           Add Brand
         </Button>
       </div>
+
+      {/* Table */}
 
       <div className="overflow-x-auto rounded-lg border">
         <Table>
@@ -364,6 +553,7 @@ const BrandDataTable = () => {
               </TableRow>
             ))}
           </TableHeader>
+
           <TableBody>
             {isPending ? (
               <BrandTableSkeleton columnCount={columns.length} rowCount={5} />
@@ -389,10 +579,12 @@ const BrandDataTable = () => {
                             render={
                               <Button variant="ghost" size="icon">
                                 <MoreHorizontal className="size-4" />
+
                                 <span className="sr-only">Open actions</span>
                               </Button>
                             }
                           />
+
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
                               onClick={() => handleOpenEdit(row.original)}
@@ -400,7 +592,9 @@ const BrandDataTable = () => {
                               <Edit className="mr-2 size-4" />
                               Edit
                             </DropdownMenuItem>
+
                             <DropdownMenuSeparator />
+
                             <DropdownMenuItem
                               variant="destructive"
                               onClick={() => handleDelete(row.original)}
@@ -433,17 +627,43 @@ const BrandDataTable = () => {
         </Table>
       </div>
 
-      <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-        <p className="text-sm text-muted-foreground">
-          Showing {table.getFilteredRowModel().rows.length} of{" "}
-          {data?.total ?? rows.length} brands
-          {isFetching && <span className="ml-2">Updating...</span>}
-        </p>
+      {/* Pagination */}
 
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-muted-foreground">
+            Showing {rows.length} of {totalBrands} brands
+            {isFetching && <span className="ml-2">Updating...</span>}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Page Size */}
+
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Rows per page</span>
+
+            <select
+              value={String(limit)}
+              onChange={(event) => updateLimit(Number(event.target.value))}
+              className="h-8 rounded-md border bg-background px-2 text-sm"
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Page Information */}
+
           <span className="text-sm text-muted-foreground">
             Page {currentPage} of {totalPages}
           </span>
+
+          {/* Previous */}
+
           <Button
             variant="outline"
             size="sm"
@@ -452,6 +672,9 @@ const BrandDataTable = () => {
           >
             Previous
           </Button>
+
+          {/* Next */}
+
           <Button
             variant="outline"
             size="sm"
@@ -463,71 +686,89 @@ const BrandDataTable = () => {
         </div>
       </div>
 
-      {/* Create/Edit Dialog */}
+      {/* Create / Edit Dialog */}
+
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
               {editingBrand ? "Edit Brand" : "Create Brand"}
             </DialogTitle>
+
             <DialogDescription>
               {editingBrand
                 ? "Update the brand details below."
                 : "Fill in the details to create a new brand."}
             </DialogDescription>
           </DialogHeader>
-          <form
-            onSubmit={form.handleSubmit(
-              onSubmit as (data: BrandFormData) => void
-            )}
-            className="space-y-4"
-          >
+
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            {/* Name */}
+
             <div className="space-y-2">
               <label htmlFor="name" className="text-sm font-medium">
                 Name
               </label>
+
               <Input
                 id="name"
                 {...form.register("name")}
                 placeholder="Enter brand name"
               />
+
               {form.formState.errors.name && (
                 <p className="text-sm text-destructive">
                   {form.formState.errors.name.message}
                 </p>
               )}
             </div>
+
+            {/* Slug */}
             <div className="space-y-2">
               <label htmlFor="slug" className="text-sm font-medium">
                 Slug
               </label>
+
               <Input
                 id="slug"
                 {...form.register("slug")}
-                placeholder="Enter slug (lowercase, numbers, hyphens)"
+                readOnly
+                placeholder="Automatically generated from brand name"
+                className="bg-muted text-muted-foreground"
               />
+
               {form.formState.errors.slug && (
                 <p className="text-sm text-destructive">
                   {form.formState.errors.slug.message}
                 </p>
               )}
+
+              <p className="text-xs text-muted-foreground">
+                This slug is automatically generated from the brand name.
+              </p>
             </div>
+
+            {/* Description */}
+
             <div className="space-y-2">
               <label htmlFor="description" className="text-sm font-medium">
                 Description
               </label>
+
               <Textarea
                 id="description"
                 {...form.register("description")}
                 placeholder="Enter description"
                 rows={3}
               />
+
               {form.formState.errors.description && (
                 <p className="text-sm text-destructive">
                   {form.formState.errors.description.message}
                 </p>
               )}
             </div>
+
             <DialogFooter>
               <Button
                 type="button"
@@ -536,6 +777,7 @@ const BrandDataTable = () => {
               >
                 Cancel
               </Button>
+
               <Button
                 type="submit"
                 disabled={createMutation.isPending || updateMutation.isPending}
@@ -549,16 +791,20 @@ const BrandDataTable = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Delete Dialog */}
+
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete Brand</DialogTitle>
+
             <DialogDescription>
               {brandToDelete
                 ? `Are you sure you want to delete "${brandToDelete.name}"? This action cannot be undone.`
                 : "Are you sure you want to delete this brand? This action cannot be undone."}
             </DialogDescription>
           </DialogHeader>
+
           <DialogFooter>
             <Button
               type="button"
@@ -568,6 +814,7 @@ const BrandDataTable = () => {
             >
               Cancel
             </Button>
+
             <Button
               type="button"
               variant="destructive"

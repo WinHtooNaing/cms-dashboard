@@ -1,33 +1,31 @@
-import { Card, CardContent } from "@/components/ui/card"
+import { useState } from "react"
 
+import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 
-import { RefreshCw } from "lucide-react"
+import { ArrowLeft, RefreshCw } from "lucide-react"
 
 import { useProfile } from "@/hooks/useProfile"
 
-import { ProfileOverview } from "@/components/profile/profile-overview"
+import { ProfileDetails } from "@/components/profile/profile-details"
 import { ProfileForm } from "@/components/profile/profile-form"
-import { AccountOverview } from "@/components/profile/account-overview"
+import { ChangePassword } from "@/components/profile/change-password"
+
+type ProfileView = "overview" | "edit" | "password"
 
 export default function ProfilePage() {
+  const [view, setView] = useState<ProfileView>("overview")
+
   const { data: user, isLoading, isError, refetch, isFetching } = useProfile()
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-4 w-72" />
-        </div>
-
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-4 w-72" />
         <Skeleton className="h-36 w-full rounded-xl" />
-
-        <div className="grid gap-6 lg:grid-cols-[1.7fr_1fr]">
-          <Skeleton className="h-96 rounded-xl" />
-          <Skeleton className="h-96 rounded-xl" />
-        </div>
+        <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     )
   }
@@ -57,26 +55,59 @@ export default function ProfilePage() {
     )
   }
 
+  const pageTitles = {
+    overview: {
+      title: "My Profile",
+      description: "Manage your personal information and account settings.",
+    },
+    edit: {
+      title: "Edit Profile",
+      description: "Update your personal information and contact details.",
+    },
+    password: {
+      title: "Change Password",
+      description: "Update your password to keep your account secure.",
+    },
+  }
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {pageTitles[view].title}
+          </h1>
 
-        <p className="text-sm text-muted-foreground">
-          Manage your personal information and account details.
-        </p>
+          <p className="text-sm text-muted-foreground">
+            {pageTitles[view].description}
+          </p>
+        </div>
+
+        {view !== "overview" && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setView("overview")}
+          >
+            <ArrowLeft className="mr-2 size-4" />
+            Back to Profile
+          </Button>
+        )}
       </div>
 
-      {/* Profile Overview */}
-      <ProfileOverview user={user} />
+      {/* Content */}
+      {view === "overview" && (
+        <ProfileDetails
+          user={user}
+          onEdit={() => setView("edit")}
+          onChangePassword={() => setView("password")}
+        />
+      )}
 
-      {/* Main Content */}
-      <div className="grid gap-6 lg:grid-cols-[1.7fr_1fr]">
-        <ProfileForm user={user} />
+      {view === "edit" && <ProfileForm user={user} />}
 
-        <AccountOverview user={user} />
-      </div>
+      {view === "password" && <ChangePassword />}
     </div>
   )
 }
