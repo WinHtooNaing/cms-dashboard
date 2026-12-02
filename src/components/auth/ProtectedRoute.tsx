@@ -8,6 +8,7 @@ export function ProtectedRoute() {
   const { data, isPending, isError } = useCurrentUser()
 
   if (!hasRefreshToken) {
+    console.log("No refresh token found, redirecting to login")
     return <Navigate to="/login" replace />
   }
 

@@ -92,32 +92,22 @@ function getFilterOptions(response: unknown): FilterOption[] {
 export default function ProductTable() {
   // Dialog states
   const [open, setOpen] = useState(false)
-
   const [dialogMode, setDialogMode] = useState<"create" | "update">("create")
-
   const [selectedProduct, setSelectedProduct] = useState<Product | undefined>()
 
   // Table states
   const [columnVisibility, setColumnVisibility] =
     useState<ColumnVisibilityState>({})
-
   const [rowSelection, setRowSelection] = useState({})
 
   // URL parameters
   const [searchParams, setSearchParams] = useSearchParams()
-
   const page = Math.max(1, Number(searchParams.get("page")) || 1)
-
   const requestedLimit = Number(searchParams.get("limit")) || 8
-
   const limit = PAGE_SIZES.includes(requestedLimit) ? requestedLimit : 8
-
   const searchValue = searchParams.get("search") ?? ""
-
   const categoryId = searchParams.get("categoryId") ?? ""
-
   const brandId = searchParams.get("brandId") ?? ""
-
   const hasDiscount = searchParams.get("hasDiscount") ?? ""
 
   const minPrice = searchParams.get("minPrice") ?? ""
