@@ -17,12 +17,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 
-import {
-  ChevronsUpDownIcon,
-  LogOutIcon,
-  Settings,
-  UserRound,
-} from "lucide-react"
+import { ChevronsUpDownIcon, LogOutIcon, UserRound } from "lucide-react"
 
 import { Link, useNavigate } from "react-router-dom"
 import { toast } from "sonner"

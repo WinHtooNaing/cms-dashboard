@@ -7,6 +7,8 @@ export const useSiteLogo = () => {
   return useQuery({
     queryKey: SITE_LOGO_QUERY_KEY,
     queryFn: getSiteLogo,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
+    retry: 1,
   })
 }

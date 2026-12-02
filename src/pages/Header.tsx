@@ -189,7 +189,6 @@ const Header = () => {
     }
   }
 
-  // Save Logo
   const handleSaveLogo = async () => {
     if (!selectedFile || !headerSection) return
 
@@ -200,9 +199,6 @@ const Header = () => {
       })
 
       handleCancel()
-
-      // Refresh current logo from API
-      await refetch()
     } catch (error) {
       console.error("Logo upload failed:", error)
     }
