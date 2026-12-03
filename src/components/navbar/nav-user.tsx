@@ -93,7 +93,7 @@ export function NavUser({ user }: { user: User }) {
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-2 py-2">
+                <div className="flex items-center justify-center gap-2 px-2 py-2">
                   <Avatar>
                     {user.avatar && (
                       <AvatarImage src={user.avatar} alt={user.name} />
