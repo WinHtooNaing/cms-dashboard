@@ -66,7 +66,7 @@ const OrderDataTable = () => {
       id: order.id,
       orderNumber: order.orderNumber,
       shippingName: order.shippingName ?? order.userId,
-      totalAmount: Number(order.totalAmount    ?? 0),
+      totalAmount: Number(order.totalAmount ?? 0),
       status: order.status,
       createdAt: order.createdAt ?? "",
       itemCount:
@@ -74,7 +74,6 @@ const OrderDataTable = () => {
         0,
     })) ?? EMPTY_ORDERS
 
- 
   const filteredRows = rows.filter((order) => {
     const searchTerm = search.toLowerCase().trim()
 
@@ -91,7 +90,7 @@ const OrderDataTable = () => {
 
   const currentPage = pagination?.page ?? page
   const totalPages = pagination?.totalPages ?? 1
-  const totalOrders = pagination?.total ?? 0
+  // const totalOrders = pagination?.total ?? 0
 
   const table = useTable({
     features,

@@ -21,7 +21,13 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Label } from "../ui/label"
 import { Input } from "../ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select"
 import { updateOrderStatus } from "@/service/order.service"
 import type { OrderStatus } from "@/types/order"
 import { toast } from "sonner"
@@ -50,11 +56,23 @@ export default function OrderActions({ status, id }: OrderActionsProps) {
 
   const updateStatusMutation = useMutation({
     mutationFn: (newStatus: OrderStatus) => updateOrderStatus(id, newStatus),
-    onSuccess: () => {
+
+    onSuccess: async () => {
       toast.success("Order status updated successfully")
+
       setUpdateOpen(false)
-      queryClient.invalidateQueries({ queryKey: ["orders"] })
+      setSelectedStatus("")
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "orders"],
+      })
+
+      // Also refresh order details if that page has a separate query.
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "order", id],
+      })
     },
+
     onError: () => {
       toast.error("Failed to update order status")
     },
@@ -62,10 +80,19 @@ export default function OrderActions({ status, id }: OrderActionsProps) {
 
   const cancelMutation = useMutation({
     mutationFn: () => updateOrderStatus(id, "CANCELLED"),
-    onSuccess: () => {
+
+    onSuccess: async () => {
       toast.success("Order cancelled successfully")
-      queryClient.invalidateQueries({ queryKey: ["orders"] })
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "orders"],
+      })
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "order", id],
+      })
     },
+
     onError: () => {
       toast.error("Failed to cancel order")
     },
@@ -98,7 +125,7 @@ export default function OrderActions({ status, id }: OrderActionsProps) {
         />
 
         <DropdownMenuContent align="end" className="w-48">
-          <Link to={`/order/${id}`}>
+          <Link to={`/order/ORD-001`}>
             <DropdownMenuItem>
               <Eye className="mr-2 size-4" />
               View Details
@@ -115,7 +142,11 @@ export default function OrderActions({ status, id }: OrderActionsProps) {
           {status === "PENDING" && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={handleCancel} disabled={cancelMutation.isPending}>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={handleCancel}
+                disabled={cancelMutation.isPending}
+              >
                 <Trash2 className="mr-2 size-4" />
                 {cancelMutation.isPending ? "Cancelling..." : "Cancel Order"}
               </DropdownMenuItem>
@@ -128,9 +159,7 @@ export default function OrderActions({ status, id }: OrderActionsProps) {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Update Order Status</DialogTitle>
-            <DialogDescription>
-              Current status: {status}
-            </DialogDescription>
+            <DialogDescription>Current status: {status}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
@@ -142,10 +171,7 @@ export default function OrderActions({ status, id }: OrderActionsProps) {
                 className="border-2 border-yellow-500"
               />
               <Label>→</Label>
-              <Select
-                value={selectedStatus}
-                onValueChange={handleStatusChange}
-              >
+              <Select value={selectedStatus} onValueChange={handleStatusChange}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select next status" />
                 </SelectTrigger>
@@ -158,8 +184,15 @@ export default function OrderActions({ status, id }: OrderActionsProps) {
                 </SelectContent>
               </Select>
             </div>
-            <Button onClick={handleUpdate} disabled={updateStatusMutation.isPending || !selectedStatus}>
-              {updateStatusMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : "Update"}
+            <Button
+              onClick={handleUpdate}
+              disabled={updateStatusMutation.isPending || !selectedStatus}
+            >
+              {updateStatusMutation.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                "Update"
+              )}
             </Button>
           </div>
         </DialogContent>
