@@ -44,6 +44,33 @@ export function NavMain({ title, items }: NavMainProps) {
             (subItem) => location.pathname === subItem.url
           )
 
+          if (item.items?.length === 1) {
+            const subItem = item.items[0]
+
+            return (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  className="h-9"
+                  isActive={isActive}
+                  render={
+                    <NavLink
+                      to={subItem.url}
+                      onClick={() => {
+                        if (isMobile) {
+                          setOpenMobile(false)
+                        }
+                      }}
+                    />
+                  }
+                >
+                  {item.icon && <item.icon className="size-4" />}
+                  <span>{item.title}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )
+          }
+
           return (
             <Collapsible
               key={item.title}
@@ -60,7 +87,9 @@ export function NavMain({ title, items }: NavMainProps) {
 
                   <span>{item.title}</span>
 
-                  <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                  {item.items && item.items.length > 1 && (
+                    <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                  )}
                 </CollapsibleTrigger>
 
                 <CollapsibleContent>
