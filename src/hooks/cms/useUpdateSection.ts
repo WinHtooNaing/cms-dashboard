@@ -21,12 +21,12 @@ export const useUpdateSection = (documentId: string) => {
         queryKey: ["cms", "documents", documentId, "sections"],
       })
 
-      toast.success("Introduction updated successfully!")
+      toast.success("Section Updated successfully!")
     },
 
     onError: (error) => {
       console.error("Update section error:", error)
-      toast.error("Failed to update introduction.")
+      toast.error("Failed to Update section.")
     },
   })
 }

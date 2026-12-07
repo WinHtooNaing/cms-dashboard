@@ -75,7 +75,9 @@ const CarouselManagement = () => {
   const error =
     sectionError ||
     itemsError ||
-    (isSectionMissing ? new Error("Home carousel section was not found.") : null)
+    (isSectionMissing
+      ? new Error("Home carousel section was not found.")
+      : null)
 
   const handleAdd = () => {
     setSelectedCarousel(null)
@@ -131,10 +133,10 @@ const CarouselManagement = () => {
   const columns = getCarouselColumns(handleEdit, handleDeletePrompt)
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 pt-4 sm:pt-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-2xl">
             Carousel Management
           </h1>
           <p className="text-sm text-muted-foreground">

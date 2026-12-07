@@ -189,7 +189,6 @@ const Header = () => {
     }
   }
 
-  // Save Logo
   const handleSaveLogo = async () => {
     if (!selectedFile || !headerSection) return
 
@@ -200,9 +199,6 @@ const Header = () => {
       })
 
       handleCancel()
-
-      // Refresh current logo from API
-      await refetch()
     } catch (error) {
       console.error("Logo upload failed:", error)
     }
@@ -211,7 +207,7 @@ const Header = () => {
   const { ref: registeredRef, ...fileInputProps } = register("logoFile")
 
   return (
-    <div className="min-h-screen space-y-8 bg-background pt-4 text-foreground sm:pt-6">
+    <div className="min-h-screen space-y-8 bg-background text-foreground">
       {/* Page Header */}
       <div className="flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">

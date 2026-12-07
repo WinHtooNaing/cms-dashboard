@@ -167,7 +167,7 @@ const NewCollection = () => {
   const isError = isSectionError || isSectionMissing || isCollectionError
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 pt-4 sm:pt-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">

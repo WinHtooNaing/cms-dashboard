@@ -3,12 +3,11 @@ import { useCurrentUser } from "@/hooks/useCurrentUser"
 import FullPageLoader from "../skeletons/FullPageLoader"
 
 export function ProtectedRoute() {
-  const hasRefreshToken = Boolean(localStorage.getItem("refreshToken"))
+  const hasAccessToken = Boolean(localStorage.getItem("accessToken"))
 
   const { data, isPending, isError } = useCurrentUser()
 
-  if (!hasRefreshToken) {
-    console.log("No refresh token found, redirecting to login")
+  if (!hasAccessToken) {
     return <Navigate to="/login" replace />
   }
 

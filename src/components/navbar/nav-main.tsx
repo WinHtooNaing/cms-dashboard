@@ -34,7 +34,7 @@ export function NavMain({ title, items }: NavMainProps) {
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+      <SidebarGroupLabel className="mb-1 px-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
         {title}
       </SidebarGroupLabel>
 
@@ -43,6 +43,33 @@ export function NavMain({ title, items }: NavMainProps) {
           const isActive = item.items?.some(
             (subItem) => location.pathname === subItem.url
           )
+
+          if (item.items?.length === 1) {
+            const subItem = item.items[0]
+
+            return (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  className="h-9"
+                  isActive={isActive}
+                  render={
+                    <NavLink
+                      to={subItem.url}
+                      onClick={() => {
+                        if (isMobile) {
+                          setOpenMobile(false)
+                        }
+                      }}
+                    />
+                  }
+                >
+                  {item.icon && <item.icon className="size-4" />}
+                  <span>{item.title}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )
+          }
 
           return (
             <Collapsible
@@ -53,14 +80,20 @@ export function NavMain({ title, items }: NavMainProps) {
               <SidebarMenuItem>
                 <CollapsibleTrigger
                   render={
-                    <SidebarMenuButton tooltip={item.title} className="h-9" />
+                    <SidebarMenuButton
+                      tooltip={item.title}
+                      className="h-9"
+                      isActive={isActive}
+                    />
                   }
                 >
                   {item.icon && <item.icon className="size-4" />}
 
                   <span>{item.title}</span>
 
-                  <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                  {item.items && item.items.length > 1 && (
+                    <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                  )}
                 </CollapsibleTrigger>
 
                 <CollapsibleContent>
@@ -69,7 +102,7 @@ export function NavMain({ title, items }: NavMainProps) {
                       <SidebarMenuSubItem key={subItem.url}>
                         <SidebarMenuSubButton
                           isActive={location.pathname === subItem.url}
-                          className="hover:bg-primary hover:text-primary-foreground data-active:bg-primary data-active:text-primary-foreground"
+                          className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground"
                           render={
                             <NavLink
                               to={subItem.url}

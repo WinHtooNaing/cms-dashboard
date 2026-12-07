@@ -9,7 +9,7 @@ export type AuthUser = {
 }
 
 export function isAuthenticated(): boolean {
-  return Boolean(localStorage.getItem("refreshToken"))
+  return Boolean(localStorage.getItem("accessToken"))
 }
 
 export function getCurrentUser(): AuthUser | null {

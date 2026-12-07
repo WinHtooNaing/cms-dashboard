@@ -22,15 +22,15 @@ export function Logo() {
     <SidebarMenu className="w-full">
       <SidebarMenuItem
         className={`flex items-center ${
-          isCollapsed ? "justify-center" : "justify-between"
+          isCollapsed ? "justify-center py-[7.5px]" : "justify-between"
         }`}
       >
         {!isCollapsed && (
-          <div className="flex-1">
+          <div className="min-w-0">
             <img
               src={logo}
               alt={alt}
-              width={150}
+              width={140}
               className="h-auto max-w-full object-contain"
               onError={(event) => {
                 event.currentTarget.src = fallbackLogo

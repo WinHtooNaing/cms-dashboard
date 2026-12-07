@@ -17,12 +17,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 
-import {
-  ChevronsUpDownIcon,
-  LogOutIcon,
-  Settings,
-  UserRound,
-} from "lucide-react"
+import { ChevronsUpDownIcon, LogOutIcon, UserRound } from "lucide-react"
 
 import { Link, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
@@ -98,7 +93,7 @@ export function NavUser({ user }: { user: User }) {
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-2 py-2">
+                <div className="flex items-center justify-center gap-2 px-2 py-2">
                   <Avatar>
                     {user.avatar && (
                       <AvatarImage src={user.avatar} alt={user.name} />

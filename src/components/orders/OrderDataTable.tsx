@@ -1,9 +1,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTable, type SortingState } from "@tanstack/react-table"
-
 import { Button } from "@/components/ui/button"
-
 import {
   Select,
   SelectContent,
@@ -11,7 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-
 import {
   Table,
   TableBody,
@@ -24,13 +21,11 @@ import { Input } from "@/components/ui/input"
 import { Search, X } from "lucide-react"
 import { getOrders } from "@/service/order.service"
 import type { OrderStatus } from "@/types/order"
-
 import { columns, type OrderTableRow } from "./column"
 import { features } from "./data-table-features"
 import OrderTableSkeleton from "../skeletons/OrderTableSkeleton"
 
 const PAGE_SIZE = 10
-
 const ORDER_STATUSES: OrderStatus[] = [
   "PENDING",
   "CONFIRMED",
@@ -66,7 +61,7 @@ const OrderDataTable = () => {
       id: order.id,
       orderNumber: order.orderNumber,
       shippingName: order.shippingName ?? order.userId,
-      totalAmount: Number(order.totalAmount    ?? 0),
+      totalAmount: Number(order.totalAmount ?? 0),
       status: order.status,
       createdAt: order.createdAt ?? "",
       itemCount:
@@ -74,7 +69,6 @@ const OrderDataTable = () => {
         0,
     })) ?? EMPTY_ORDERS
 
- 
   const filteredRows = rows.filter((order) => {
     const searchTerm = search.toLowerCase().trim()
 
@@ -91,7 +85,7 @@ const OrderDataTable = () => {
 
   const currentPage = pagination?.page ?? page
   const totalPages = pagination?.totalPages ?? 1
-  const totalOrders = pagination?.total ?? 0
+  // const totalOrders = pagination?.total ?? 0
 
   const table = useTable({
     features,
