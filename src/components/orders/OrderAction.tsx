@@ -125,7 +125,7 @@ export default function OrderActions({ status, id }: OrderActionsProps) {
         />
 
         <DropdownMenuContent align="end" className="w-48">
-          <Link to={`/order/ORD-001`}>
+          <Link to={`/order/${id}`}>
             <DropdownMenuItem>
               <Eye className="mr-2 size-4" />
               View Details

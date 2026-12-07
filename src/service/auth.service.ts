@@ -3,6 +3,9 @@
 import api from "@/lib/axios"
 import type { AuthUser } from "@/lib/auth"
 import { clearAuthStorage } from "@/lib/auth"
+
+let logoutRefreshToken: string | null = null
+
 export interface LoginResponse {
   user: AuthUser
   permissions: string[]
@@ -39,8 +42,9 @@ export const loginUser = async (
 }
 export const storeAuthSession = (data: LoginResponse) => {
   localStorage.setItem("accessToken", data.accessToken)
-  localStorage.setItem("refreshToken", data.refreshToken)
   localStorage.setItem("user", JSON.stringify(data.user))
+  localStorage.removeItem("refreshToken")
+  logoutRefreshToken = data.refreshToken
 }
 
 export const fetchCurrentUser = async (): Promise<CurrentUserResponse> => {
@@ -48,41 +52,13 @@ export const fetchCurrentUser = async (): Promise<CurrentUserResponse> => {
   return response.data.data
 }
 
-export const refreshAccessToken = async () => {
-  const refreshToken = localStorage.getItem("refreshToken")
-
-  if (!refreshToken) {
-    throw new Error("Refresh token not found")
-  }
-
-
-
-  const response = await api.post<ApiResponse<{
-    accessToken: string
-    refreshToken: string
-  }>>(
-    `/auth/refresh`,
-    {
-      refreshToken,
-    }
-  )
-
-  const tokens = response.data.data
-
-  localStorage.setItem("accessToken", tokens.accessToken)
-  localStorage.setItem("refreshToken", tokens.refreshToken)
-
-  return tokens.accessToken
-}
-
 export async function logoutUser() {
-  const refreshToken = localStorage.getItem("refreshToken")
-
   try {
-    if (refreshToken) {
-      await api.post("/auth/logout", { refreshToken })
+    if (logoutRefreshToken) {
+      await api.post("/auth/logout", { refreshToken: logoutRefreshToken })
     }
   } finally {
+    logoutRefreshToken = null
     clearAuthStorage()
   }
 }

@@ -1,9 +1,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTable, type SortingState } from "@tanstack/react-table"
-
 import { Button } from "@/components/ui/button"
-
 import {
   Select,
   SelectContent,
@@ -11,7 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-
 import {
   Table,
   TableBody,
@@ -24,13 +21,11 @@ import { Input } from "@/components/ui/input"
 import { Search, X } from "lucide-react"
 import { getOrders } from "@/service/order.service"
 import type { OrderStatus } from "@/types/order"
-
 import { columns, type OrderTableRow } from "./column"
 import { features } from "./data-table-features"
 import OrderTableSkeleton from "../skeletons/OrderTableSkeleton"
 
 const PAGE_SIZE = 10
-
 const ORDER_STATUSES: OrderStatus[] = [
   "PENDING",
   "CONFIRMED",
