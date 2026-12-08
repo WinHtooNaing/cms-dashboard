@@ -25,9 +25,16 @@ import type { NavigationItem } from "@/config/navigation"
 type NavMainProps = {
   title: string
   items: NavigationItem[]
+  openItem: string | null
+  onOpenItemChange: (item: string | null) => void
 }
 
-export function NavMain({ title, items }: NavMainProps) {
+export function NavMain({
+  title,
+  items,
+  openItem,
+  onOpenItemChange,
+}: NavMainProps) {
   const location = useLocation()
 
   const { isMobile, setOpenMobile } = useSidebar()
@@ -40,6 +47,7 @@ export function NavMain({ title, items }: NavMainProps) {
 
       <SidebarMenu>
         {items.map((item) => {
+          const itemKey = `${title}:${item.title}`
           const isActive = item.items?.some(
             (subItem) => location.pathname === subItem.url
           )
@@ -74,7 +82,10 @@ export function NavMain({ title, items }: NavMainProps) {
           return (
             <Collapsible
               key={item.title}
-              defaultOpen={isActive}
+              open={openItem === itemKey}
+              onOpenChange={(open) =>
+                onOpenItemChange(open ? itemKey : null)
+              }
               className="group/collapsible"
             >
               <SidebarMenuItem>
