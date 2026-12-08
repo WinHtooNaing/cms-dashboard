@@ -45,14 +45,26 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 type OrderActionsProps = {
   id: string
   status: OrderStatus
+  paymentMethod: string
+  paymentStatus: string
 }
 
-export default function OrderActions({ status, id }: OrderActionsProps) {
+export default function OrderActions({
+  status,
+  id,
+  paymentMethod,
+  paymentStatus,
+}: OrderActionsProps) {
   const [updateOpen, setUpdateOpen] = useState(false)
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus | "">("")
   const queryClient = useQueryClient()
 
-  const allowedNextStatuses = ALLOWED_TRANSITIONS[status] || []
+  const canUpdateStatus =
+    paymentMethod.toUpperCase() === "COD" ||
+    paymentStatus.toUpperCase() === "PAID"
+  const allowedNextStatuses = canUpdateStatus
+    ? ALLOWED_TRANSITIONS[status] || []
+    : []
 
   const updateStatusMutation = useMutation({
     mutationFn: (newStatus: OrderStatus) => updateOrderStatus(id, newStatus),
@@ -104,7 +116,7 @@ export default function OrderActions({ status, id }: OrderActionsProps) {
   }
 
   const handleUpdate = () => {
-    if (!selectedStatus) return
+    if (!selectedStatus || !allowedNextStatuses.includes(selectedStatus)) return
     updateStatusMutation.mutate(selectedStatus)
   }
 

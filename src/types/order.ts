@@ -22,22 +22,39 @@ export interface OrderDetailsItem {
   id: string
   productId: string
   productName: string
-  unitPrice: string
+  unitPrice?: string | number | null
   quantity: number
-  subtotal: string
+  subtotal?: string | number | null
+}
+
+export interface OrderContactDetails {
+  name?: string | null
+  recipient?: string | null
+  recipientName?: string | null
+  phone?: string | null
+  phoneNumber?: string | null
+  address?: string | null
+  fullAddress?: string | null
 }
 
 export interface OrderDetails {
   id: string
   orderNumber: string
   userId: string
-  totalAmount: string
+  totalAmount?: string | number | null
   status: OrderStatus
   paymentMethod: string
   paymentStatus: string
-  shippingName: string
-  shippingPhone: string
-  shippingAddress: string
+  shippingName?: string | null
+  shippingPhone?: string | null
+  shippingAddress?: string | OrderContactDetails | null
+  recipientName?: string | null
+  phone?: string | null
+  address?: string | OrderContactDetails | null
+  customer?: OrderContactDetails | null
+  shipping?: OrderContactDetails | null
+  shippingDetails?: OrderContactDetails | null
+  shippingInfo?: OrderContactDetails | null
   note: string | null
   paymentProof?: string | null
   createdAt: string

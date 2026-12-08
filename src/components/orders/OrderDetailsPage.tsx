@@ -79,8 +79,27 @@ const paymentStatusClassNames: Record<string, string> = {
   REFUNDED: "border-slate-200 bg-slate-50 text-slate-700",
 }
 
-const formatPrice = (amount: string | number) =>
-  `${Number(amount).toLocaleString("en-US")} MMK`
+const parseAmount = (amount: string | number | null | undefined) => {
+  if (typeof amount === "number") {
+    return Number.isFinite(amount) ? amount : undefined
+  }
+
+  if (typeof amount !== "string" || !amount.trim()) return undefined
+
+  const parsedAmount = Number(
+    amount.replace(/,/g, "").replace(/MMK/gi, "").trim()
+  )
+
+  return Number.isFinite(parsedAmount) ? parsedAmount : undefined
+}
+
+const formatPrice = (amount: string | number | null | undefined) => {
+  const parsedAmount = parseAmount(amount)
+
+  return parsedAmount === undefined
+    ? "Amount unavailable"
+    : `${parsedAmount.toLocaleString("en-US")} MMK`
+}
 
 const formatDate = (date: string) => {
   const parsedDate = new Date(date)
@@ -101,6 +120,16 @@ const formatStatus = (status: string) =>
     .toLowerCase()
     .replaceAll("_", " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
+
+const firstProvided = (...values: (string | null | undefined)[]) =>
+  values.find((value) => typeof value === "string" && value.trim())?.trim() ?? ""
+
+const getAddressValue = (
+  value: OrderDetails["shippingAddress"] | OrderDetails["address"]
+) =>
+  typeof value === "string"
+    ? value
+    : firstProvided(value?.address, value?.fullAddress)
 
 function OrderDetailsPage() {
   const navigate = useNavigate()
@@ -171,9 +200,61 @@ function OrderDetailsView({
     (total, item) => total + item.quantity,
     0
   )
+  const itemsTotal =
+    order.items.length > 0
+      ? order.items.reduce<number | undefined>((total, item) => {
+          if (total === undefined) return undefined
+
+          const subtotal = parseAmount(item.subtotal)
+          const unitPrice = parseAmount(item.unitPrice)
+          const itemTotal =
+            subtotal ??
+            (unitPrice !== undefined ? unitPrice * item.quantity : undefined)
+
+          return itemTotal === undefined ? undefined : total + itemTotal
+        }, 0)
+      : undefined
+  const orderTotal = parseAmount(order.totalAmount) ?? itemsTotal
   const isManualPayment = order.paymentMethod.toUpperCase() === "MANUAL"
   const isCodPayment = order.paymentMethod.toUpperCase() === "COD"
-  const allowedNextStatuses = ORDER_TRANSITIONS[order.status]
+  const canUpdateStatus =
+    isCodPayment || order.paymentStatus.toUpperCase() === "PAID"
+  const allowedNextStatuses = ORDER_TRANSITIONS[order.status].filter(
+    (status) => canUpdateStatus || status === "CANCELLED"
+  )
+  const shippingContacts = [
+    order.shippingDetails,
+    order.shippingInfo,
+    order.shipping,
+    order.customer,
+    typeof order.shippingAddress === "object" ? order.shippingAddress : null,
+    typeof order.address === "object" ? order.address : null,
+  ]
+  const recipient = firstProvided(
+    order.shippingName,
+    order.recipientName,
+    ...shippingContacts.flatMap((contact) => [
+      contact?.recipientName,
+      contact?.name,
+      contact?.recipient,
+    ])
+  )
+  const phone = firstProvided(
+    order.shippingPhone,
+    order.phone,
+    ...shippingContacts.flatMap((contact) => [
+      contact?.phone,
+      contact?.phoneNumber,
+    ])
+  )
+  const address = firstProvided(
+    getAddressValue(order.shippingAddress),
+    getAddressValue(order.address),
+    ...shippingContacts.flatMap((contact) => [
+      contact?.address,
+      contact?.fullAddress,
+    ])
+  )
 
   const paymentAttemptQuery = useQuery({
     queryKey: ["admin", "payment-attempt", order.id],
@@ -208,6 +289,19 @@ function OrderDetailsView({
     mutationFn: (attempt: PaymentAttempt) => approveManualPayment(attempt.id),
     onSuccess: async () => {
       toast.success("Payment approved")
+      setSelectedStatus("")
+
+      try {
+        if (order.status === "PENDING") {
+          await updateOrderStatus(order.id, "CONFIRMED")
+          toast.success("Order status updated to Confirmed")
+        }
+      } catch (mutationError) {
+        toast.error(
+          `Payment was approved, but the order status could not be updated: ${getApiErrorMessage(mutationError)}`
+        )
+      }
+
       await refreshOrderData()
     },
     onError: (mutationError) => {
@@ -338,17 +432,17 @@ function OrderDetailsView({
               <DetailField
                 icon={<UserRound className="size-4" />}
                 label="Recipient"
-                value={order.shippingName}
+                value={recipient}
               />
               <DetailField
                 icon={<Phone className="size-4" />}
                 label="Phone"
-                value={order.shippingPhone}
+                value={phone}
               />
               <DetailField
                 icon={<MapPin className="size-4" />}
                 label="Shipping address"
-                value={order.shippingAddress}
+                value={address}
                 className="sm:col-span-2"
               />
             </CardContent>
@@ -402,7 +496,7 @@ function OrderDetailsView({
               <div className="flex items-end justify-between gap-3">
                 <span className="font-medium">Order total</span>
                 <span className="text-xl font-semibold">
-                  {formatPrice(order.totalAmount)}
+                  {formatPrice(orderTotal)}
                 </span>
               </div>
             </CardContent>
@@ -427,6 +521,12 @@ function OrderDetailsView({
                   {formatStatus(order.status)}
                 </Badge>
               </div>
+              {!canUpdateStatus && order.status === "PENDING" && (
+                <p className="text-sm text-muted-foreground">
+                  Payment must be approved before this order can be processed.
+                  You can still cancel it.
+                </p>
+              )}
               {allowedNextStatuses.length > 0 ? (
                 <div className="space-y-3">
                   <Select
@@ -454,7 +554,10 @@ function OrderDetailsView({
                       selectedStatus === order.status
                     }
                     onClick={() => {
-                      if (selectedStatus) {
+                      if (
+                        selectedStatus &&
+                        allowedNextStatuses.includes(selectedStatus)
+                      ) {
                         orderStatusMutation.mutate(selectedStatus)
                       }
                     }}
@@ -464,7 +567,9 @@ function OrderDetailsView({
                     ) : (
                       <Check className="size-4" />
                     )}
-                    Update order status
+                    {selectedStatus === "CANCELLED"
+                      ? "Cancel order"
+                      : "Update order status"}
                   </Button>
                 </div>
               ) : (

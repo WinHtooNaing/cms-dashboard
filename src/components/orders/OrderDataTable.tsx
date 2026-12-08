@@ -63,6 +63,8 @@ const OrderDataTable = () => {
       shippingName: order.shippingName ?? order.userId,
       totalAmount: Number(order.totalAmount ?? 0),
       status: order.status,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
       createdAt: order.createdAt ?? "",
       itemCount:
         order.items?.reduce((total, item) => total + (item.quantity ?? 1), 0) ??
