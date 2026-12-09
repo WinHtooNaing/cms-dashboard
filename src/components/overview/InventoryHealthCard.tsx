@@ -2,15 +2,28 @@ import { Boxes, CircleAlert, PackageCheck, PackageX } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type { DashboardOverview, DashboardProducts } from "@/types/dashboard"
 
-export function InventoryHealthCard() {
+interface InventoryHealthCardProps {
+  overview: DashboardOverview
+  products: DashboardProducts
+}
+
+export function InventoryHealthCard({
+  overview,
+  products,
+}: InventoryHealthCardProps) {
+  const stockAlerts =
+    products.summary.lowStockProducts + products.summary.outOfStockProducts
+
   return (
     <Card>
       <CardHeader className="space-y-1">
         <div className="flex items-center justify-between gap-3">
           <CardTitle className="text-base">Inventory health</CardTitle>
           <Badge variant="outline" className="gap-1.5 font-normal">
-            <CircleAlert className="size-3.5 text-amber-600" />8 need attention
+            <CircleAlert className="size-3.5 text-amber-600" />
+            {stockAlerts} need attention
           </Badge>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -26,11 +39,13 @@ export function InventoryHealthCard() {
             <div>
               <p className="text-sm font-medium">Low stock</p>
               <p className="text-xs text-muted-foreground">
-                1–5 units remaining
+                1–{products.summary.lowStockThreshold} units remaining
               </p>
             </div>
           </div>
-          <span className="text-2xl font-semibold">4</span>
+          <span className="text-2xl font-semibold">
+            {products.summary.lowStockProducts}
+          </span>
         </div>
         <div className="flex items-center justify-between rounded-xl bg-rose-50/80 p-4 dark:bg-rose-950/30">
           <div className="flex items-center gap-3">
@@ -44,14 +59,22 @@ export function InventoryHealthCard() {
               </p>
             </div>
           </div>
-          <span className="text-2xl font-semibold">4</span>
+          <span className="text-2xl font-semibold">
+            {products.summary.outOfStockProducts}
+          </span>
         </div>
         <div className="flex items-center justify-between border-t pt-4 text-sm">
           <span className="flex items-center gap-2 text-muted-foreground">
             <Boxes className="size-4" />
             Active products
           </span>
-          <span className="font-semibold">41 / 44</span>
+          <span className="font-semibold">
+            {products.summary.activeProducts} / {products.summary.totalProducts}
+          </span>
+        </div>
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">Pending orders</span>
+          <span className="font-semibold">{overview.pendingOrders}</span>
         </div>
       </CardContent>
     </Card>

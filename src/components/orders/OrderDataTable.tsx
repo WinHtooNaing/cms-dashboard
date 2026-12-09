@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Search, X } from "lucide-react"
+import { useSearchParams } from "react-router-dom"
 import { getOrders } from "@/service/order.service"
 import type { OrderStatus } from "@/types/order"
 import { columns, type OrderTableRow } from "./column"
@@ -26,6 +27,8 @@ import { features } from "./data-table-features"
 import OrderTableSkeleton from "../skeletons/OrderTableSkeleton"
 
 const PAGE_SIZE = 10
+const PAGE_SIZES = [8, 10, 20, 50, 100]
+const MAX_PAGE = 10_000
 const ORDER_STATUSES: OrderStatus[] = [
   "PENDING",
   "CONFIRMED",
@@ -36,21 +39,34 @@ const ORDER_STATUSES: OrderStatus[] = [
 ]
 
 const EMPTY_ORDERS: OrderTableRow[] = []
+
+const parseQueryInt = (
+  value: string | null,
+  fallback: number,
+  maximum: number
+) => {
+  if (!value || !/^\d+$/.test(value)) return fallback
+
+  const parsedValue = Number(value)
+  return parsedValue > 0 && parsedValue <= maximum ? parsedValue : fallback
+}
+
 const OrderDataTable = () => {
   const [search, setSearch] = useState("")
-
-  const [page, setPage] = useState(1)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const page = parseQueryInt(searchParams.get("page"), 1, MAX_PAGE)
+  const pageSize = parseQueryInt(searchParams.get("limit"), PAGE_SIZE, 100)
   const [status, setStatus] = useState<OrderStatus | "ALL">("ALL")
 
   const [sorting, setSorting] = useState<SortingState>([])
 
   const { data, isPending, isFetching, isError, error } = useQuery({
-    queryKey: ["admin", "orders", page, PAGE_SIZE, status],
+    queryKey: ["admin", "orders", page, pageSize, status],
 
     queryFn: () =>
       getOrders({
         page,
-        limit: PAGE_SIZE,
+        limit: pageSize,
         ...(status !== "ALL" && { status }),
       }),
 
@@ -87,7 +103,18 @@ const OrderDataTable = () => {
 
   const currentPage = pagination?.page ?? page
   const totalPages = pagination?.totalPages ?? 1
-  // const totalOrders = pagination?.total ?? 0
+  const totalOrders = pagination?.total ?? 0
+  const firstOrder = totalOrders > 0 ? (currentPage - 1) * pageSize + 1 : 0
+  const lastOrder = Math.min(currentPage * pageSize, totalOrders)
+
+  const updatePagination = (nextPage: number, nextPageSize = pageSize) => {
+    setSearchParams((previousParams) => {
+      const nextParams = new URLSearchParams(previousParams)
+      nextParams.set("page", String(nextPage))
+      nextParams.set("limit", String(nextPageSize))
+      return nextParams
+    })
+  }
 
   const table = useTable({
     features,
@@ -104,12 +131,12 @@ const OrderDataTable = () => {
     if (value === null) return
 
     setStatus(value)
-    setPage(1)
+    updatePagination(1)
   }
 
   const handleResetFilters = () => {
     setStatus("ALL")
-    setPage(1)
+    updatePagination(1)
   }
 
   const hasActiveFilter = status !== "ALL"
@@ -231,10 +258,29 @@ const OrderDataTable = () => {
       {/* Pagination */}
       <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
         <p className="text-sm text-muted-foreground">
-          Showing {filteredRows.length} of {rows.length} orders
+          Showing {firstOrder}–{lastOrder} of {totalOrders} orders
         </p>
 
         <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">Rows per page</span>
+          <Select
+            value={String(pageSize)}
+            onValueChange={(value) => {
+              if (value !== null) updatePagination(1, Number(value))
+            }}
+          >
+            <SelectTrigger className="w-20">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_SIZES.map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <span className="text-sm text-muted-foreground">
             Page {currentPage} of {totalPages}
           </span>
@@ -242,7 +288,7 @@ const OrderDataTable = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPage((previous) => previous - 1)}
+            onClick={() => updatePagination(page - 1)}
             disabled={currentPage <= 1 || isFetching}
           >
             Previous
@@ -251,7 +297,7 @@ const OrderDataTable = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPage((previous) => previous + 1)}
+            onClick={() => updatePagination(page + 1)}
             disabled={currentPage >= totalPages || isFetching}
           >
             Next

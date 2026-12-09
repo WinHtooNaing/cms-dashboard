@@ -1,8 +1,23 @@
 import { Check, CircleAlert, Clock3, UsersRound } from "lucide-react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type {
+  DashboardCustomers,
+  DashboardOverview,
+  DashboardPayments,
+} from "@/types/dashboard"
 
-export function StoreHighlightsCard() {
+interface StoreHighlightsCardProps {
+  overview: DashboardOverview
+  customers: DashboardCustomers
+  payments: DashboardPayments
+}
+
+export function StoreHighlightsCard({
+  overview,
+  customers,
+  payments,
+}: StoreHighlightsCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -19,7 +34,8 @@ export function StoreHighlightsCard() {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">Revenue is coming in</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              6.595M Ks in paid revenue across 6 orders.
+              {overview.totalOrders.toLocaleString()} total orders are recorded
+              in your store.
             </p>
           </div>
         </div>
@@ -28,9 +44,13 @@ export function StoreHighlightsCard() {
             <CircleAlert className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">8 products need restocking</p>
+            <p className="text-sm font-medium">
+              {overview.lowStockProducts + overview.outOfStockProducts} products
+              need restocking
+            </p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              4 are low in stock and 4 are out of stock.
+              {overview.lowStockProducts} are low in stock and{" "}
+              {overview.outOfStockProducts} are out of stock.
             </p>
           </div>
         </div>
@@ -41,16 +61,35 @@ export function StoreHighlightsCard() {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">Growing customer base</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              23 customers have registered with your store.
+              {customers.newCustomersInRange} new customers in this period,{" "}
+              {customers.totalCustomers} total.
             </p>
           </div>
         </div>
         <div className="flex items-center justify-between border-t pt-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <Clock3 className="size-3.5" />
-            Pending orders
+            Pending proof reviews
           </span>
-          <span className="font-semibold text-foreground">0</span>
+          <span className="font-semibold text-foreground">
+            {payments.pendingProofReviewCount}
+          </span>
+        </div>
+        <div className="space-y-2 border-t pt-4">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Payment attempts</span>
+            <span className="font-semibold">{payments.totalAttempts}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {payments.byMethod.map((method) => (
+              <span
+                key={method.method}
+                className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground"
+              >
+                {method.method}: {method.paidOrderCount} paid
+              </span>
+            ))}
+          </div>
         </div>
       </CardContent>
     </Card>

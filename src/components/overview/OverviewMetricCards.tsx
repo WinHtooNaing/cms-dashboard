@@ -1,8 +1,47 @@
 import { Card, CardContent } from "@/components/ui/card"
+import type {
+  DashboardCustomers,
+  DashboardOverview,
+  DashboardProducts,
+} from "@/types/dashboard"
 
-import { metrics } from "./overview-data"
+import { formatDashboardAmount } from "./overview-format"
+import { metricIcons } from "./overview-data"
 
-export function OverviewMetricCards() {
+interface OverviewMetricCardsProps {
+  overview: DashboardOverview
+  customers: DashboardCustomers
+  products: DashboardProducts
+}
+
+export function OverviewMetricCards({
+  overview,
+  customers,
+  products,
+}: OverviewMetricCardsProps) {
+  const metrics = [
+    {
+      ...metricIcons.revenue,
+      value: formatDashboardAmount(overview.totalRevenue),
+      detail: "Paid, non-cancelled orders",
+    },
+    {
+      ...metricIcons.orders,
+      value: overview.totalOrders.toLocaleString(),
+      detail: `${overview.pendingOrders.toLocaleString()} pending`,
+    },
+    {
+      ...metricIcons.customers,
+      value: customers.totalCustomers.toLocaleString(),
+      detail: `${customers.newCustomersInRange.toLocaleString()} new this period`,
+    },
+    {
+      ...metricIcons.products,
+      value: products.summary.totalProducts.toLocaleString(),
+      detail: `${products.summary.activeProducts.toLocaleString()} active · ${products.summary.inactiveProducts.toLocaleString()} inactive`,
+    },
+  ]
+
   return (
     <section
       aria-label="Store metrics"

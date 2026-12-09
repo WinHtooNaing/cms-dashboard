@@ -1,20 +1,44 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type { DashboardOrders, DashboardProducts } from "@/types/dashboard"
 
-import {
-  categoryData,
-  orderStatusCircumference,
-  orderStatusMix,
-  orderStatusSegments,
-  totalRecentOrders,
-} from "./overview-data"
+import { orderStatusColors } from "./overview-data"
 
-function RecentOrderStatusChart() {
+interface OverviewChartsProps {
+  orders: DashboardOrders
+  products: DashboardProducts
+}
+
+function RecentOrderStatusChart({
+  orders,
+}: Pick<OverviewChartsProps, "orders">) {
+  const totalOrders = orders.byStatus.reduce(
+    (total, item) => total + item.count,
+    0
+  )
+  const circumference = 2 * Math.PI * 42
+  const statusSegments = orders.byStatus.map((item, index) => {
+    const precedingCount = orders.byStatus
+      .slice(0, index)
+      .reduce((total, previousItem) => total + previousItem.count, 0)
+    const segmentLength =
+      totalOrders > 0 ? (item.count / totalOrders) * circumference : 0
+    const segmentOffset =
+      totalOrders > 0 ? (precedingCount / totalOrders) * circumference : 0
+
+    return {
+      ...item,
+      color: orderStatusColors[item.status],
+      segmentLength,
+      segmentOffset,
+    }
+  })
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Recent order status</CardTitle>
+        <CardTitle className="text-base">Orders by status</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Status breakdown for the latest 6 orders.
+          Orders by status for the selected date range.
         </p>
       </CardHeader>
       <CardContent>
@@ -22,7 +46,7 @@ function RecentOrderStatusChart() {
           <div
             className="relative size-40 shrink-0"
             role="img"
-            aria-label="Donut chart showing status breakdown for six recent orders"
+            aria-label={`Donut chart showing status breakdown for ${totalOrders} orders`}
           >
             <svg
               viewBox="0 0 100 100"
@@ -38,7 +62,7 @@ function RecentOrderStatusChart() {
                 strokeWidth="12"
                 className="text-muted"
               />
-              {orderStatusSegments.map((item) => (
+              {statusSegments.map((item) => (
                 <circle
                   key={item.status}
                   cx="50"
@@ -47,21 +71,19 @@ function RecentOrderStatusChart() {
                   fill="none"
                   stroke={item.color}
                   strokeWidth="12"
-                  strokeDasharray={`${item.segmentLength} ${orderStatusCircumference}`}
+                  strokeDasharray={`${item.segmentLength} ${circumference}`}
                   strokeDashoffset={-item.segmentOffset}
                 />
               ))}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-2xl font-semibold">
-                {totalRecentOrders}
-              </span>
+              <span className="text-2xl font-semibold">{totalOrders}</span>
               <span className="text-[11px] text-muted-foreground">orders</span>
             </div>
           </div>
 
-          <div className="grid w-full grid-cols-2 gap-x-20 gap-y-3 px-6 text-xs">
-            {orderStatusMix.map((item) => (
+          <div className="grid w-full grid-cols-2 gap-x-8 gap-y-3 px-6 text-xs">
+            {statusSegments.map((item) => (
               <div
                 key={item.status}
                 className="flex items-center justify-between gap-2"
@@ -84,50 +106,66 @@ function RecentOrderStatusChart() {
     </Card>
   )
 }
-function ProductsByCategoryChart() {
+function ProductsByCategoryChart({
+  products,
+}: Pick<OverviewChartsProps, "products">) {
+  const maxProducts = Math.max(
+    ...products.byCategory.map((category) => category.productCount),
+    1
+  )
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Products by category</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Product distribution across all 15 categories.
+          Product distribution across {products.byCategory.length} categories.
         </p>
       </CardHeader>
       <CardContent>
         <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-          {categoryData.map((category) => (
-            <div key={category.name} className="space-y-1.5">
+          {products.byCategory.map((category) => (
+            <div key={category.categoryId} className="space-y-1.5">
               <div className="flex items-center justify-between gap-3 text-xs">
                 <span className="truncate text-muted-foreground">
-                  {category.name}
+                  {category.categoryName}
                 </span>
-                <span className="shrink-0 font-semibold">{category.count}</span>
+                <span className="shrink-0 font-semibold">
+                  {category.productCount}
+                </span>
               </div>
               <div
                 className="h-1.5 overflow-hidden rounded-full bg-muted"
                 role="img"
-                aria-label={`${category.name}: ${category.count} products`}
+                aria-label={`${category.categoryName}: ${category.productCount} products`}
               >
                 <div
                   className="h-full rounded-full bg-primary"
-                  style={{ width: `${(category.count / 4) * 100}%` }}
+                  style={{
+                    width: `${(category.productCount / maxProducts) * 100}%`,
+                  }}
                 />
               </div>
             </div>
           ))}
+          {products.byCategory.length === 0 && (
+            <p className="col-span-full py-8 text-center text-sm text-muted-foreground">
+              No category analytics available for this period.
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>
   )
 }
-export function OverviewCharts() {
+export function OverviewCharts({ orders, products }: OverviewChartsProps) {
   return (
     <section
       aria-label="Store analytics charts"
       className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)] xl:gap-x-8"
     >
-      <RecentOrderStatusChart />
-      <ProductsByCategoryChart />
+      <RecentOrderStatusChart orders={orders} />
+      <ProductsByCategoryChart products={products} />
     </section>
   )
 }
