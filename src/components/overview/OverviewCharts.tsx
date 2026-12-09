@@ -60,7 +60,7 @@ function RecentOrderStatusChart() {
             </div>
           </div>
 
-          <div className="grid w-full grid-cols-2 gap-x-2.5 gap-y-3 text-xs">
+          <div className="grid w-full grid-cols-2 gap-x-20 gap-y-3 px-6 text-xs">
             {orderStatusMix.map((item) => (
               <div
                 key={item.status}

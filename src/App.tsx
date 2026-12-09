@@ -36,6 +36,7 @@ import BrandPage from "./pages/brand/Brand"
 import CategoryPage from "./pages/category/Category"
 import ProfilePage from "./pages/profile/Profile"
 import OverView from "./pages/overview/OverView"
+import PaymentQR from "./pages/paymentQR/PaymentQR"
 
 const router = createBrowserRouter([
   {
@@ -66,6 +67,10 @@ const router = createBrowserRouter([
               {
                 path: "overview",
                 element: <OverView />,
+              },
+              {
+                path: "payment-qr",
+                element: <PaymentQR />,
               },
               {
                 path: "home",

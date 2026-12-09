@@ -39,8 +39,7 @@ export function LoginForm() {
 
       if (response.user.role === "CUSTOMER") {
         toast.error("Access Denied", {
-          description:
-            "You don't have permission to access the admin dashboard.",
+          description: "Something Went Wrong!",
         })
         return
       }

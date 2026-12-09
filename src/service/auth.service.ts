@@ -10,7 +10,7 @@ export interface LoginResponse {
   user: AuthUser
   permissions: string[]
   accessToken: string
-  refreshToken: string
+  refreshToken?: string
 }
 
 export interface CurrentUserResponse {
@@ -44,7 +44,7 @@ export const storeAuthSession = (data: LoginResponse) => {
   localStorage.setItem("accessToken", data.accessToken)
   localStorage.setItem("user", JSON.stringify(data.user))
   localStorage.removeItem("refreshToken")
-  logoutRefreshToken = data.refreshToken
+  logoutRefreshToken = data.refreshToken ?? null
 }
 
 export const fetchCurrentUser = async (): Promise<CurrentUserResponse> => {
@@ -53,12 +53,24 @@ export const fetchCurrentUser = async (): Promise<CurrentUserResponse> => {
 }
 
 export async function logoutUser() {
-  try {
-    if (logoutRefreshToken) {
-      await api.post("/auth/logout", { refreshToken: logoutRefreshToken })
+  const accessToken = localStorage.getItem("accessToken")
+  const logoutRequest = api.post(
+    "/auth/logout",
+    logoutRefreshToken ? { refreshToken: logoutRefreshToken } : undefined,
+    {
+      headers: accessToken
+        ? { Authorization: `Bearer ${accessToken}` }
+        : undefined,
     }
+  )
+
+  clearAuthStorage()
+  logoutRefreshToken = null
+
+  try {
+    await logoutRequest
   } finally {
-    logoutRefreshToken = null
     clearAuthStorage()
+    logoutRefreshToken = null
   }
 }
