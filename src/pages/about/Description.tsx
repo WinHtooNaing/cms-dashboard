@@ -122,7 +122,7 @@ const Description = () => {
   const hasError = isDocumentsError || isSectionsError
 
   return (
-    <div className="space-y-8 pt-4 sm:pt-6">
+    <div className="space-y-6">
       <AboutPageHeader
         icon={FileText}
         title="Description Management"

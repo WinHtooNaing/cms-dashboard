@@ -226,7 +226,7 @@ const WhoWeArePage = () => {
 
   if (sectionError || itemsError) {
     return (
-      <div className="space-y-8 pt-4 sm:pt-6">
+      <div className="space-y-6">
         <AboutPageHeader
           icon={FileText}
           title="Who We Are Management"
@@ -244,7 +244,7 @@ const WhoWeArePage = () => {
 
   if (!section) {
     return (
-      <div className="space-y-8 pt-4 sm:pt-6">
+      <div className="space-y-6">
         <AboutPageHeader
           icon={FileText}
           title="Who We Are Management"
@@ -261,7 +261,7 @@ const WhoWeArePage = () => {
   }
 
   return (
-    <div className="space-y-8 pt-4 sm:pt-6">
+    <div className="space-y-6">
       <AboutPageHeader
         icon={FileText}
         title="Who We Are Management"

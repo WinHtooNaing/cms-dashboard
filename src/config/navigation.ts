@@ -6,6 +6,7 @@ import {
   Info,
   LayoutDashboard,
   Package,
+  QrCode,
   ShoppingCart,
   User,
 } from "lucide-react"
@@ -154,7 +155,19 @@ export const navigationGroups: NavigationGroup[] = [
           },
         ],
       },
-
+      {
+        title: "Payment QR",
+        url: "/payment-qr",
+        icon: QrCode,
+        items: [
+          {
+            title: "Payment QR",
+            url: "/payment-qr",
+            permission: "cms:read",
+          },
+        ],
+      },
+    
       {
         title: "About Us",
         url: "/about",

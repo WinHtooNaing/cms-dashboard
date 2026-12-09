@@ -13,6 +13,8 @@ export type OrderTableRow = {
   shippingName: string
   totalAmount: number
   status: OrderStatus
+  paymentMethod: string
+  paymentStatus: string
   createdAt: string
   itemCount: number
 }
@@ -108,7 +110,14 @@ export const columns = columnHelper.columns([
     id: "actions",
     header: "Actions",
     cell: ({ row }) => {
-      return <OrderActions status={row.original.status} id={row.original.id} />
+      return (
+        <OrderActions
+          status={row.original.status}
+          id={row.original.id}
+          paymentMethod={row.original.paymentMethod}
+          paymentStatus={row.original.paymentStatus}
+        />
+      )
     },
   }),
 ])

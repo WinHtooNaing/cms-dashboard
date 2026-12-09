@@ -21,8 +21,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import type { Product } from "@/types/product"
-
-const NEW_COLLECTION_SECTION_ID = import.meta.env.VITE_COLLECTION
+import { HOME_SECTION_KEYS } from "@/constants/cms"
+import { useHomeSection } from "@/hooks/cms/useHomeSection"
 
 const getProductIdFromItem = (item: NewCollectionItem): string | null => {
   const content = item.content
@@ -39,6 +39,13 @@ const getProductIdFromItem = (item: NewCollectionItem): string | null => {
 }
 
 const NewCollection = () => {
+  const {
+    section,
+    isLoading: isSectionLoading,
+    isError: isSectionError,
+    isMissing: isSectionMissing,
+  } = useHomeSection(HOME_SECTION_KEYS.COLLECTION)
+  const sectionId = section?.id
   const queryClient = useQueryClient()
 
   const { data: productsData, isPending: isProductsPending } = useQuery({
@@ -46,10 +53,17 @@ const NewCollection = () => {
     queryFn: getNewCollectionProduct,
   })
 
-  const { data: collectionData, isPending: isCollectionPending } = useQuery({
-    queryKey: ["new-collection-items", NEW_COLLECTION_SECTION_ID],
-    queryFn: () => getNewCollection(NEW_COLLECTION_SECTION_ID),
-    enabled: Boolean(NEW_COLLECTION_SECTION_ID),
+  const {
+    data: collectionData,
+    isPending: isCollectionPending,
+    isError: isCollectionError,
+  } = useQuery({
+    queryKey: ["new-collection-items", sectionId],
+    queryFn: () => {
+      if (!sectionId) throw new Error("Home collection section was not found.")
+      return getNewCollection(sectionId)
+    },
+    enabled: Boolean(sectionId),
   })
 
   const products: Product[] = useMemo(
@@ -74,8 +88,8 @@ const NewCollection = () => {
 
   const addMutation = useMutation({
     mutationFn: async (productId: string) => {
-      if (!NEW_COLLECTION_SECTION_ID) {
-        throw new Error("New Collection section ID is not configured.")
+      if (!sectionId) {
+        throw new Error("Home collection section was not found.")
       }
       const maxPosition = items.reduce(
         (max, item) => Math.max(max, Number(item.position) || 0),
@@ -84,12 +98,12 @@ const NewCollection = () => {
       const formData = new FormData()
       formData.append("position", String(maxPosition + 1))
       formData.append("content", JSON.stringify({ productId }))
-      return addNewCollection(NEW_COLLECTION_SECTION_ID, formData)
+      return addNewCollection(sectionId, formData)
     },
     onSuccess: () => {
       toast.success("New collection updated")
       queryClient.invalidateQueries({
-        queryKey: ["new-collection-items", NEW_COLLECTION_SECTION_ID],
+        queryKey: ["new-collection-items", sectionId],
       })
     },
     onError: (error) => {
@@ -110,7 +124,7 @@ const NewCollection = () => {
     onSuccess: () => {
       toast.success("New collection updated")
       queryClient.invalidateQueries({
-        queryKey: ["new-collection-items", NEW_COLLECTION_SECTION_ID],
+        queryKey: ["new-collection-items", sectionId],
       })
     },
     onError: (error) => {
@@ -126,8 +140,8 @@ const NewCollection = () => {
 
   const handleToggle = useCallback(
     (productId: string, checked: boolean) => {
-      if (!NEW_COLLECTION_SECTION_ID) {
-        toast.error("New Collection section ID is not configured.")
+      if (!sectionId) {
+        toast.error("Home collection section was not found.")
         return
       }
       if (checked) {
@@ -138,7 +152,7 @@ const NewCollection = () => {
         removeMutation.mutate(productId)
       }
     },
-    [itemByProductId, addMutation, removeMutation]
+    [itemByProductId, addMutation, removeMutation, sectionId]
   )
 
   const columns = useMemo(
@@ -146,10 +160,14 @@ const NewCollection = () => {
     [selectedProductIds, handleToggle, isBusy]
   )
 
-  const isPending = isProductsPending || isCollectionPending
+  const isPending =
+    isSectionLoading ||
+    isProductsPending ||
+    (!isSectionMissing && isCollectionPending)
+  const isError = isSectionError || isSectionMissing || isCollectionError
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 pt-4 sm:pt-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -176,6 +194,10 @@ const NewCollection = () => {
                 <NewCollectionTableSkeleton rowCount={5} />
               </TableBody>
             </Table>
+          </div>
+        ) : isError ? (
+          <div className="rounded-md border p-6 text-center text-sm text-destructive">
+            Unable to load the home collection CMS section.
           </div>
         ) : (
           <DataTable columns={columns} data={products} />

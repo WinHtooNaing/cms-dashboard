@@ -3,11 +3,14 @@
 import api from "@/lib/axios"
 import type { AuthUser } from "@/lib/auth"
 import { clearAuthStorage } from "@/lib/auth"
+
+let logoutRefreshToken: string | null = null
+
 export interface LoginResponse {
   user: AuthUser
   permissions: string[]
   accessToken: string
-  refreshToken: string
+  refreshToken?: string
 }
 
 export interface CurrentUserResponse {
@@ -39,8 +42,9 @@ export const loginUser = async (
 }
 export const storeAuthSession = (data: LoginResponse) => {
   localStorage.setItem("accessToken", data.accessToken)
-  localStorage.setItem("refreshToken", data.refreshToken)
   localStorage.setItem("user", JSON.stringify(data.user))
+  localStorage.removeItem("refreshToken")
+  logoutRefreshToken = data.refreshToken ?? null
 }
 
 export const fetchCurrentUser = async (): Promise<CurrentUserResponse> => {
@@ -48,41 +52,25 @@ export const fetchCurrentUser = async (): Promise<CurrentUserResponse> => {
   return response.data.data
 }
 
-export const refreshAccessToken = async () => {
-  const refreshToken = localStorage.getItem("refreshToken")
-
-  if (!refreshToken) {
-    throw new Error("Refresh token not found")
-  }
-
-
-
-  const response = await api.post<ApiResponse<{
-    accessToken: string
-    refreshToken: string
-  }>>(
-    `/auth/refresh`,
+export async function logoutUser() {
+  const accessToken = localStorage.getItem("accessToken")
+  const logoutRequest = api.post(
+    "/auth/logout",
+    logoutRefreshToken ? { refreshToken: logoutRefreshToken } : undefined,
     {
-      refreshToken,
+      headers: accessToken
+        ? { Authorization: `Bearer ${accessToken}` }
+        : undefined,
     }
   )
 
-  const tokens = response.data.data
-
-  localStorage.setItem("accessToken", tokens.accessToken)
-  localStorage.setItem("refreshToken", tokens.refreshToken)
-
-  return tokens.accessToken
-}
-
-export async function logoutUser() {
-  const refreshToken = localStorage.getItem("refreshToken")
+  clearAuthStorage()
+  logoutRefreshToken = null
 
   try {
-    if (refreshToken) {
-      await api.post("/auth/logout", { refreshToken })
-    }
+    await logoutRequest
   } finally {
     clearAuthStorage()
+    logoutRefreshToken = null
   }
 }

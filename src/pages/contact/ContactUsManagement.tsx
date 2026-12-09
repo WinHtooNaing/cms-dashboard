@@ -41,8 +41,8 @@ const ContactUsManagement = () => {
 
   if (isError) {
     return (
-      <div className="space-y-4 pt-6">
-        <h1 className="text-2xl font-bold">Contact Us Management</h1>
+      <div className="space-y-6">
+        <h1 className="text-2xl font-semibold">Contact Us Management</h1>
 
         <p className="text-sm text-destructive">
           {error instanceof Error
@@ -55,7 +55,7 @@ const ContactUsManagement = () => {
 
   if (!section || !contact) {
     return (
-      <div className="space-y-4 pt-6">
+      <div className="space-y-6">
         <h1 className="text-2xl font-bold">Contact Us Management</h1>
 
         <p className="text-sm text-muted-foreground">
@@ -94,10 +94,10 @@ const ContactUsManagement = () => {
   ]
 
   return (
-    <div className="space-y-8 pt-4 sm:pt-6">
+    <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Contact Us Management
           </h1>
 

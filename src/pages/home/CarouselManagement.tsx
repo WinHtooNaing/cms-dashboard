@@ -17,9 +17,8 @@ import {
 import type { Carousel } from "@/types/carousel"
 import type { CarouselSchemaValues } from "@/schemas/carouselSchema"
 import CarouselManagementSkeleton from "@/components/skeletons/CarouselManagementSkeleton"
-
-const sectionId = import.meta.env.VITE_IMAGE_CAROUSEL
-const queryKey = ["carousels", sectionId]
+import { HOME_SECTION_KEYS } from "@/constants/cms"
+import { useHomeSection } from "@/hooks/cms/useHomeSection"
 
 const createRandomPosition = (items: Carousel[]) => {
   const maxPosition = 2_147_483_647
@@ -34,6 +33,15 @@ const createRandomPosition = (items: Carousel[]) => {
 }
 
 const CarouselManagement = () => {
+  const {
+    section,
+    isLoading: isSectionLoading,
+    isError: isSectionError,
+    isMissing: isSectionMissing,
+    error: sectionError,
+  } = useHomeSection(HOME_SECTION_KEYS.CAROUSEL)
+  const sectionId = section?.id
+  const queryKey = ["carousels", sectionId]
   const queryClient = useQueryClient()
   const [formOpen, setFormOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -43,13 +51,14 @@ const CarouselManagement = () => {
 
   const {
     data: carousels = [],
-    isLoading,
-    isError,
-    error,
+    isLoading: isItemsLoading,
+    isError: isItemsError,
+    error: itemsError,
     refetch,
   } = useQuery({
     queryKey,
     queryFn: async () => {
+      if (!sectionId) throw new Error("Home carousel section was not found.")
       const response = await getImageCarousel(sectionId)
       return response.data.map((item) => ({
         id: item.id,
@@ -58,7 +67,17 @@ const CarouselManagement = () => {
         ...item.content,
       }))
     },
+    enabled: Boolean(sectionId),
   })
+
+  const isLoading = isSectionLoading || isItemsLoading
+  const isError = isSectionError || isSectionMissing || isItemsError
+  const error =
+    sectionError ||
+    itemsError ||
+    (isSectionMissing
+      ? new Error("Home carousel section was not found.")
+      : null)
 
   const handleAdd = () => {
     setSelectedCarousel(null)
@@ -76,6 +95,7 @@ const CarouselManagement = () => {
   }
 
   const handleSave = async (values: CarouselSchemaValues) => {
+    if (!sectionId) throw new Error("Home carousel section was not found.")
     const position =
       selectedCarousel?.position ?? createRandomPosition(carousels)
     const formData = new FormData()
@@ -113,10 +133,10 @@ const CarouselManagement = () => {
   const columns = getCarouselColumns(handleEdit, handleDeletePrompt)
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 pt-4 sm:pt-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-2xl">
             Carousel Management
           </h1>
           <p className="text-sm text-muted-foreground">

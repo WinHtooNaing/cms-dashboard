@@ -14,6 +14,7 @@ import { NavUser } from "@/components/navbar/nav-user"
 
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { usePermissions } from "@/hooks/usePermissions"
+import { useLocation } from "react-router-dom"
 
 import {
   navigationGroups,
@@ -60,6 +61,7 @@ function filterNavigationGroups(
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: currentUser } = useCurrentUser()
+  const { pathname } = useLocation()
 
   const { hasPermission, isPending, isError } = usePermissions()
 
@@ -69,14 +71,29 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     navigationGroups,
     hasPermission
   )
+  const [openItem, setOpenItem] = React.useState<string | null>(() => {
+    for (const group of navigationGroups) {
+      const activeItem = group.items.find(
+        (item) =>
+          (item.items?.length ?? 0) > 1 &&
+          item.items?.some((subItem) => subItem.url === pathname)
+      )
+
+      if (activeItem) {
+        return `${group.title}:${activeItem.title}`
+      }
+    }
+
+    return null
+  })
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="border-b border-sidebar-border px-4 py-2">
         <Logo />
       </SidebarHeader>
 
-      <SidebarContent className="overflow-x-hidden">
+      <SidebarContent className="overflow-x-hidden py-3">
         {!isPending &&
           !isError &&
           filteredNavigation.map((group) => (
@@ -84,11 +101,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               key={group.title}
               title={group.title}
               items={group.items}
+              openItem={openItem}
+              onOpenItemChange={setOpenItem}
             />
           ))}
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border px-3 py-3">
         {user && (
           <NavUser
             user={{

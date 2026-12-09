@@ -7,9 +7,7 @@ export function useCurrentUser() {
   return useQuery({
     queryKey: currentUserQueryKey,
     queryFn: fetchCurrentUser,
-    enabled: Boolean(
-      localStorage.getItem("accessToken") || localStorage.getItem("refreshToken")
-    ),
+    enabled: Boolean(localStorage.getItem("accessToken")),
     staleTime: 0,
     refetchOnWindowFocus: true,
     retry: false,
