@@ -19,7 +19,7 @@ const AboutPageHeader = ({
         </div>
 
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-2xl">
             {title}
           </h1>
 

@@ -32,11 +32,24 @@ export const getSiteLogo = async (): Promise<SiteLogo | null> => {
     "/cms/pages/site-settings"
   )
 
-  const headerSection = response.data.data.sections.find(
+  console.log("SITE SETTINGS API RESPONSE:", response.data)
+
+  const sections = response.data.data.sections
+
+  console.log("AVAILABLE SECTIONS:", sections)
+
+  const headerSection = sections.find(
     (section) => section.key === "header"
   )
 
-  if (!headerSection) return null
+  console.log("HEADER SECTION:", headerSection)
+
+  if (!headerSection) {
+    console.error("HEADER SECTION NOT FOUND")
+    return null
+  }
+
+  console.log("HEADER IMAGE URL:", headerSection.imageUrl)
 
   return {
     imageUrl: headerSection.imageUrl,

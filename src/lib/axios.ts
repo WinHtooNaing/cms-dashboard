@@ -1,19 +1,37 @@
-import axios, { type InternalAxiosRequestConfig } from "axios"
-import { refreshAccessToken } from "../service/auth.service"
+import axios from "axios"
 import { clearAuthStorage } from "@/lib/auth"
+
+interface RefreshResponse {
+  accessToken: string
+}
+
+interface ApiResponse<T> {
+  success: boolean
+  data: T
+  timestamp: string
+  path: string
+}
+
+interface RetryableRequest {
+  _retry?: boolean
+}
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
   headers: {
     Accept: "application/json",
   },
 })
 
-let refreshPromise: Promise<string> | null = null
+let refreshRequest: Promise<string> | null = null
 
 api.interceptors.request.use(
   (config) => {
-    const accessToken = localStorage.getItem("accessToken")
+    const isRefreshRequest = config.url?.includes("/auth/refresh")
+    const accessToken = isRefreshRequest
+      ? null
+      : localStorage.getItem("accessToken")
 
     if (accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`
@@ -28,60 +46,56 @@ api.interceptors.response.use(
   (response) => response,
 
   async (error) => {
-    const originalRequest = error.config as
-      (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined
-
-    if (!originalRequest) {
-      return Promise.reject(error)
-    }
-
-    const requestUrl = originalRequest.url ?? ""
-
-    if (
+    const request = error.config as
+      | (typeof error.config & RetryableRequest)
+      | undefined
+    const requestUrl = request?.url ?? ""
+    const isAuthRequest =
       requestUrl.includes("/auth/login") ||
-      requestUrl.includes("/auth/refresh")
-    ) {
+      requestUrl.includes("/auth/refresh") ||
+      requestUrl.includes("/auth/logout")
+
+    if (error.response?.status !== 401 || isAuthRequest || !request) {
       return Promise.reject(error)
     }
 
-    if (error.response?.status !== 401) {
-      return Promise.reject(error)
-    }
-
-    if (originalRequest._retry) {
-      return Promise.reject(error)
-    }
-
-    const refreshToken = localStorage.getItem("refreshToken")
-
-    if (!refreshToken) {
+    if (request._retry) {
       clearAuthStorage()
-      window.location.href = "/login"
-
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login"
+      }
       return Promise.reject(error)
     }
 
-    originalRequest._retry = true
+    request._retry = true
 
     try {
-      if (!refreshPromise) {
-        refreshPromise = refreshAccessToken().finally(() => {
-          refreshPromise = null
-        })
+      if (!refreshRequest) {
+        refreshRequest = api
+          .post<ApiResponse<RefreshResponse>>("/auth/refresh")
+          .then((response) => {
+            const accessToken = response.data.data.accessToken
+
+            if (!accessToken) {
+              throw new Error("Refresh response did not contain an access token")
+            }
+
+            localStorage.setItem("accessToken", accessToken)
+            return accessToken
+          })
+          .finally(() => {
+            refreshRequest = null
+          })
       }
 
-      const newAccessToken = await refreshPromise
-
-      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
-
-      return api(originalRequest)
+      const accessToken = await refreshRequest
+      request.headers.Authorization = `Bearer ${accessToken}`
+      return api(request)
     } catch (refreshError) {
-      refreshPromise = null
-
       clearAuthStorage()
-
-      window.location.href = "/login"
-
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login"
+      }
       return Promise.reject(refreshError)
     }
   }

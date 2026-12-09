@@ -25,7 +25,7 @@ export type BrandListResponse = {
 export type GetBrandsParams = {
   page?: number
   limit?: number
-  sortBy?: string
+  sortBy?: "name" | "createdAt" | "updatedAt"
   sortOrder?: "asc" | "desc"
   search?: string
 }

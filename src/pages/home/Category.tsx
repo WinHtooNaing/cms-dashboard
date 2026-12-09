@@ -19,8 +19,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import CmsCategoryTableSkeleton from "@/components/skeletons/CmsCategoryTableSkeleton"
-
-const CATEGORY_SECTION_ID = import.meta.env.VITE_CATEGORY
+import { HOME_SECTION_KEYS } from "@/constants/cms"
+import { useHomeSection } from "@/hooks/cms/useHomeSection"
 
 const getCategoryIdFromItem = (item: CmsCategoryItem): string | null => {
   const { content } = item
@@ -37,6 +37,13 @@ const getCategoryIdFromItem = (item: CmsCategoryItem): string | null => {
 }
 
 const Category = () => {
+  const {
+    section,
+    isLoading: isSectionLoading,
+    isError: isSectionError,
+    isMissing: isSectionMissing,
+  } = useHomeSection(HOME_SECTION_KEYS.CATEGORY)
+  const sectionId = section?.id
   const queryClient = useQueryClient()
 
   const {
@@ -53,8 +60,12 @@ const Category = () => {
     isPending: isItemsPending,
     isError: isItemsError,
   } = useQuery({
-    queryKey: ["cms-category-items", CATEGORY_SECTION_ID],
-    queryFn: () => getCmsCategory(CATEGORY_SECTION_ID),
+    queryKey: ["cms-category-items", sectionId],
+    queryFn: () => {
+      if (!sectionId) throw new Error("Home category section was not found.")
+      return getCmsCategory(sectionId)
+    },
+    enabled: Boolean(sectionId),
   })
 
   const items = useMemo(() => categoryData?.data ?? [], [categoryData])
@@ -73,6 +84,7 @@ const Category = () => {
 
   const addMutation = useMutation({
     mutationFn: async (categoryId: string) => {
+      if (!sectionId) throw new Error("Home category section was not found.")
       const maxPosition = items.reduce(
         (max, item) => Math.max(max, Number(item.position) || 0),
         0
@@ -80,12 +92,12 @@ const Category = () => {
       const formData = new FormData()
       formData.append("position", String(maxPosition + 1))
       formData.append("content", JSON.stringify({ category: categoryId }))
-      return addCmsCategory(CATEGORY_SECTION_ID, formData)
+      return addCmsCategory(sectionId, formData)
     },
     onSuccess: () => {
       toast.success("Home page categories updated")
       queryClient.invalidateQueries({
-        queryKey: ["cms-category-items", CATEGORY_SECTION_ID],
+        queryKey: ["cms-category-items", sectionId],
       })
     },
     onError: (error) => {
@@ -106,7 +118,7 @@ const Category = () => {
     onSuccess: () => {
       toast.success("Home page categories updated")
       queryClient.invalidateQueries({
-        queryKey: ["cms-category-items", CATEGORY_SECTION_ID],
+        queryKey: ["cms-category-items", sectionId],
       })
     },
     onError: (error) => {
@@ -137,11 +149,15 @@ const Category = () => {
     [selectedCategoryIds, handleToggle, isBusy]
   )
 
-  const isPending = isCategoriesPending || isItemsPending
-  const hasError = isCategoriesError || isItemsError
+  const isPending =
+    isSectionLoading ||
+    isCategoriesPending ||
+    (!isSectionMissing && isItemsPending)
+  const hasError =
+    isSectionError || isSectionMissing || isCategoriesError || isItemsError
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 pt-4 sm:pt-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">

@@ -413,11 +413,13 @@ const FooterManagement = () => {
   }
 
   return (
-    <div className="space-y-6 pt-4 sm:pt-6">
+    <div className="space-y-6">
       {/* Page Header */}
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Footer Management</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Footer Management
+        </h1>
 
         <p className="mt-1 text-sm text-muted-foreground">
           Manage your website footer description, support links, and social

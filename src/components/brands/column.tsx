@@ -22,10 +22,15 @@ export const columns = columnHelper.columns([
     header: "No",
     cell: ({ row }) => <span>{row.index + 1}</span>,
   }),
-  columnHelper.accessor("name", {
-    header: "Name",
-    cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
-  }),
+  {
+    accessorKey: "name",
+    header: ({ column }) => (
+      <Button variant="ghost" onClick={() => column.toggleSorting()}>
+        Name
+        <ArrowUpDown className="ml-2 size-4" />
+      </Button>
+    ),
+  },
   columnHelper.accessor("slug", {
     header: "Slug",
     cell: ({ row }) => (

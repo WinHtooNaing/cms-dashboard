@@ -37,7 +37,7 @@ export function ProfileOverview({ user }: Props) {
   return (
     <Card>
       <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
-        <Avatar className="size-20">
+        <Avatar className="size-20 border">
           <AvatarFallback className="bg-primary/10 text-xl font-semibold text-primary">
             {getInitials(user.name)}
           </AvatarFallback>

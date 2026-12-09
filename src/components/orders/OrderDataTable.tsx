@@ -1,13 +1,7 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import {
-  useTable,
-  type ColumnFiltersState,
-  type SortingState,
-} from "@tanstack/react-table"
-
+import { useTable, type SortingState } from "@tanstack/react-table"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -23,203 +17,161 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Input } from "@/components/ui/input"
+import { Search, X } from "lucide-react"
 import { getOrders } from "@/service/order.service"
 import type { OrderStatus } from "@/types/order"
-
 import { columns, type OrderTableRow } from "./column"
 import { features } from "./data-table-features"
 import OrderTableSkeleton from "../skeletons/OrderTableSkeleton"
 
 const PAGE_SIZE = 10
+const ORDER_STATUSES: OrderStatus[] = [
+  "PENDING",
+  "CONFIRMED",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED",
+]
+
 const EMPTY_ORDERS: OrderTableRow[] = []
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null
-
-const toFiniteNumber = (value: unknown): number | undefined => {
-  const parsed =
-    typeof value === "number"
-      ? value
-      : typeof value === "string" && value.trim() !== ""
-        ? Number(value)
-        : Number.NaN
-
-  return Number.isFinite(parsed) ? parsed : undefined
-}
-
-const toPositiveInteger = (value: unknown): number | undefined => {
-  const parsed = toFiniteNumber(value)
-  return parsed !== undefined && Number.isInteger(parsed) && parsed > 0
-    ? parsed
-    : undefined
-}
-
-const getItemCount = (items: unknown[]) =>
-  items.reduce<number>((total, item) => {
-    if (isRecord(item)) {
-      const quantity = toPositiveInteger(item.quantity)
-      if (quantity !== undefined) return total + quantity
-    }
-
-    return total + 1
-  }, 0)
-
-const parseOrderPage = (response: unknown, requestedPage: number) => {
-  if (!isRecord(response)) {
-    throw new Error("The orders API returned an invalid response.")
-  }
-
-  let payload = isRecord(response.data) ? response.data : response
-  if (!Array.isArray(payload.items) && isRecord(payload.data)) {
-    payload = payload.data
-  }
-
-  const rawItems = Array.isArray(payload.items)
-    ? payload.items
-    : Array.isArray(response.items)
-      ? response.items
-      : undefined
-
-  if (!rawItems) {
-    throw new Error("The orders API response did not include an orders list.")
-  }
-
-  const items = rawItems.map((item, index): OrderTableRow => {
-    if (!isRecord(item)) {
-      throw new Error(
-        `The orders API returned an invalid order at row ${index + 1}.`
-      )
-    }
-
-    const id = typeof item.id === "string" ? item.id : undefined
-    const orderNumber =
-      typeof item.orderNumber === "string" ? item.orderNumber : id
-    const shippingName =
-      typeof item.shippingName === "string" ? item.shippingName : undefined
-    const status = (
-      typeof item.status === "string" ? item.status : undefined
-    ) as OrderStatus | undefined
-    const totalAmount = toFiniteNumber(item.totalAmount)
-    const createdAt =
-      typeof item.createdAt === "string"
-        ? item.createdAt
-        : item.createdAt instanceof Date
-          ? item.createdAt.toISOString()
-          : undefined
-
-    if (
-      !id ||
-      !orderNumber ||
-      shippingName === undefined ||
-      status === undefined ||
-      totalAmount === undefined ||
-      createdAt === undefined
-    ) {
-      throw new Error(
-        `The orders API returned incomplete data at row ${index + 1}.`
-      )
-    }
-
-    return {
-      id,
-      orderNumber,
-      shippingName,
-      status,
-      totalAmount,
-      createdAt,
-      itemCount: Array.isArray(item.items) ? getItemCount(item.items) : 0,
-    }
-  })
-
-  const pagination = isRecord(payload.pagination)
-    ? payload.pagination
-    : isRecord(response.pagination)
-      ? response.pagination
-      : undefined
-
-  return {
-    items,
-    page: (pagination && toPositiveInteger(pagination.page)) ?? requestedPage,
-    total: pagination ? toFiniteNumber(pagination.total) : undefined,
-    totalPages: pagination
-      ? toPositiveInteger(pagination.totalPages)
-      : undefined,
-  }
-}
-
 const OrderDataTable = () => {
+  const [search, setSearch] = useState("")
+
   const [page, setPage] = useState(1)
+  const [status, setStatus] = useState<OrderStatus | "ALL">("ALL")
+
   const [sorting, setSorting] = useState<SortingState>([])
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 
   const { data, isPending, isFetching, isError, error } = useQuery({
-    queryKey: ["orders", page, PAGE_SIZE],
-    queryFn: async () => parseOrderPage(await getOrders(page, PAGE_SIZE), page),
+    queryKey: ["admin", "orders", page, PAGE_SIZE, status],
+
+    queryFn: () =>
+      getOrders({
+        page,
+        limit: PAGE_SIZE,
+        ...(status !== "ALL" && { status }),
+      }),
+
     placeholderData: (previousData) => previousData,
   })
+  const rows: OrderTableRow[] =
+    data?.data.items.map((order) => ({
+      id: order.id,
+      orderNumber: order.orderNumber,
+      shippingName: order.shippingName ?? order.userId,
+      totalAmount: Number(order.totalAmount ?? 0),
+      status: order.status,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+      createdAt: order.createdAt ?? "",
+      itemCount:
+        order.items?.reduce((total, item) => total + (item.quantity ?? 1), 0) ??
+        0,
+    })) ?? EMPTY_ORDERS
 
-  const rows = data?.items ?? EMPTY_ORDERS
-  const statuses = useMemo(
-    () => [...new Set(rows.map((order) => order.status))].sort(),
-    [rows]
-  )
+  const filteredRows = rows.filter((order) => {
+    const searchTerm = search.toLowerCase().trim()
+
+    if (!searchTerm) return true
+
+    return (
+      order.orderNumber.toLowerCase().includes(searchTerm) ||
+      order.shippingName.toLowerCase().includes(searchTerm) ||
+      order.id.toLowerCase().includes(searchTerm)
+    )
+  })
+
+  const pagination = data?.data.pagination
+
+  const currentPage = pagination?.page ?? page
+  const totalPages = pagination?.totalPages ?? 1
+  // const totalOrders = pagination?.total ?? 0
 
   const table = useTable({
     features,
-    data: rows,
+    data: filteredRows,
     columns,
     state: {
       sorting,
-      columnFilters,
     },
+
     onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
   })
 
-  const currentPage = data?.page ?? page
-  const canGoNext =
-    data?.totalPages !== undefined
-      ? currentPage < data.totalPages
-      : rows.length === PAGE_SIZE
+  const handleStatusChange = (value: OrderStatus | "ALL" | null) => {
+    if (value === null) return
+
+    setStatus(value)
+    setPage(1)
+  }
+
+  const handleResetFilters = () => {
+    setStatus("ALL")
+    setPage(1)
+  }
+
+  const hasActiveFilter = status !== "ALL"
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Input
-          placeholder="Search order ID or customer..."
-          value={
-            (table.getColumn("customer")?.getFilterValue() as string) ?? ""
-          }
-          onChange={(event) =>
-            table.getColumn("customer")?.setFilterValue(event.target.value)
-          }
-          className="sm:max-w-sm"
-        />
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Search */}
+          <div className="relative">
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
 
-        <Select
-          value={
-            (table.getColumn("status")?.getFilterValue() as string) ?? "All"
-          }
-          onValueChange={(value) =>
-            table
-              .getColumn("status")
-              ?.setFilterValue(value === "All" ? undefined : value)
-          }
-        >
-          <SelectTrigger className="sm:w-45">
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All Status</SelectItem>
-            {statuses.map((status) => (
-              <SelectItem key={status} value={status}>
-                {status}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <Input
+              placeholder="Search orders..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pr-9 pl-9 sm:w-64"
+            />
+
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Status Filter */}
+          <Select value={status} onValueChange={handleStatusChange}>
+            <SelectTrigger className="w-45">
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+
+            <SelectContent>
+              <SelectItem value="ALL">All Status</SelectItem>
+
+              {ORDER_STATUSES.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {hasActiveFilter && (
+            <Button variant="ghost" size="sm" onClick={handleResetFilters}>
+              Reset
+            </Button>
+          )}
+        </div>
+
+        {isFetching && (
+          <span className="text-sm text-muted-foreground">
+            Updating orders...
+          </span>
+        )}
       </div>
 
+      {/* Table */}
       <div className="overflow-x-auto rounded-lg border">
         <Table>
           <TableHeader>
@@ -235,6 +187,7 @@ const OrderDataTable = () => {
               </TableRow>
             ))}
           </TableHeader>
+
           <TableBody>
             {isPending ? (
               <OrderTableSkeleton columnCount={columns.length} rowCount={5} />
@@ -265,7 +218,9 @@ const OrderDataTable = () => {
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No orders found.
+                  {search.trim()
+                    ? "No orders match your search."
+                    : "No orders found."}
                 </TableCell>
               </TableRow>
             )}
@@ -273,31 +228,31 @@ const OrderDataTable = () => {
         </Table>
       </div>
 
+      {/* Pagination */}
       <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
         <p className="text-sm text-muted-foreground">
-          Showing {table.getFilteredRowModel().rows.length} of{" "}
-          {data?.total ?? rows.length} orders
-          {isFetching && <span className="ml-2">Updating...</span>}
+          Showing {filteredRows.length} of {rows.length} orders
         </p>
 
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">
-            Page {currentPage}
-            {data?.totalPages !== undefined ? ` of ${data.totalPages}` : ""}
+            Page {currentPage} of {totalPages}
           </span>
+
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPage(currentPage - 1)}
+            onClick={() => setPage((previous) => previous - 1)}
             disabled={currentPage <= 1 || isFetching}
           >
             Previous
           </Button>
+
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPage(currentPage + 1)}
-            disabled={!canGoNext || isFetching}
+            onClick={() => setPage((previous) => previous + 1)}
+            disabled={currentPage >= totalPages || isFetching}
           >
             Next
           </Button>

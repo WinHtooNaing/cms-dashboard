@@ -24,6 +24,12 @@ export const ABOUT_SECTION_KEYS = {
   WHY_CHOOSE_US: "why-choose-us",
 } as const
 
+export const HOME_SECTION_KEYS = {
+  CAROUSEL: "carousel",
+  COLLECTION: "new-collection",
+  CATEGORY: "category",
+} as const
+
 export const SITE_SETTING_SECTION_KEYS = {
   HEADER: "header",
 } as const

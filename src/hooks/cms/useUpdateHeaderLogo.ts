@@ -23,18 +23,23 @@ export const useUpdateHeaderLogo = () => {
       logoFile,
     }: UpdateHeaderLogoVariables) => updateHeaderLogo(sectionId, logoFile),
 
-    onSuccess: (updatedSection: HeaderSection) => {
-      // Update header section cache
+    onSuccess: async (updatedSection: HeaderSection) => {
+      // Update dashboard header cache
       queryClient.setQueryData(
         HEADER_LOGO_QUERY_KEY,
         updatedSection
       )
 
-      // Update public site logo cache
-      queryClient.setQueryData(SITE_LOGO_QUERY_KEY, {
-        imageUrl: updatedSection.imageUrl,
-        alt: String(updatedSection.content.alt ?? "Company Logo"),
-      })
+      // Invalidate both queries
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: HEADER_LOGO_QUERY_KEY,
+        }),
+
+        queryClient.invalidateQueries({
+          queryKey: SITE_LOGO_QUERY_KEY,
+        }),
+      ])
 
       toast.success("Website logo updated successfully!")
     },
