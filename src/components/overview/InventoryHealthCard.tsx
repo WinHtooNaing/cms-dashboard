@@ -17,10 +17,10 @@ export function InventoryHealthCard({
     products.summary.lowStockProducts + products.summary.outOfStockProducts
 
   return (
-    <Card>
+    <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
       <CardHeader className="space-y-1">
         <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-base">Inventory health</CardTitle>
+          <CardTitle className="text-[15px]">Inventory health</CardTitle>
           <Badge variant="outline" className="gap-1.5 font-normal">
             <CircleAlert className="size-3.5 text-amber-600" />
             {stockAlerts} need attention

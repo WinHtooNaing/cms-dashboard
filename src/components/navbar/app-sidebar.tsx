@@ -107,11 +107,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="border-b border-sidebar-border/80 bg-sidebar px-4 py-2">
+      <SidebarHeader className="min-h-16 justify-center border-b border-sidebar-border/70 bg-sidebar px-4 py-2">
         <Logo />
       </SidebarHeader>
 
-      <SidebarContent className="overflow-x-hidden py-4">
+      <SidebarContent className="overflow-x-hidden py-5">
         {!isPending &&
           !isError &&
           filteredNavigation.map((group) => (

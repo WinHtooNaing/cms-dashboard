@@ -44,9 +44,9 @@ export const navigationGroups: NavigationGroup[] = [
 
         items: [
           {
-            title: "overview",
+            title: "Overview",
             url: "/overview",
-            permission: "role:manage",
+            permission: "cms:read",
           },
         ],
       },
@@ -167,7 +167,7 @@ export const navigationGroups: NavigationGroup[] = [
           },
         ],
       },
-    
+
       {
         title: "About Us",
         url: "/about",

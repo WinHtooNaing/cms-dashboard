@@ -19,7 +19,7 @@ function Overview() {
     useOverviewAnalytics(dateRange)
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-10">
       <OverviewHeader
         startDate={dateRange.startDate}
         endDate={dateRange.endDate}
@@ -28,16 +28,16 @@ function Overview() {
       />
 
       {isPending && (
-        <Card>
+        <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
           <CardContent className="flex min-h-56 items-center justify-center gap-3 text-sm text-muted-foreground">
-            <LoaderCircle className="size-5 animate-spin" />
+            <LoaderCircle className="size-5 animate-spin text-primary" />
             Loading dashboard analytics…
           </CardContent>
         </Card>
       )}
 
       {isError && (
-        <Card>
+        <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
           <CardContent className="flex min-h-56 flex-col items-center justify-center gap-3 text-center">
             <p className="font-medium">Couldn’t load dashboard analytics</p>
             <p className="max-w-xl text-sm text-muted-foreground">
@@ -82,7 +82,7 @@ function Overview() {
             />
             <RecentOrdersTable data={data.recentOrders} />
           </section>
-          <p className="text-right text-xs text-muted-foreground">
+          <p className="text-right text-[11px] text-muted-foreground">
             Analytics updated {new Date().toLocaleString()}
           </p>
         </>

@@ -18,10 +18,10 @@ export function SalesPerformanceCard({ sales }: SalesPerformanceCardProps) {
   )
 
   return (
-    <Card>
+    <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
       <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
         <div>
-          <CardTitle className="text-base">Sales performance</CardTitle>
+          <CardTitle className="text-[15px]">Sales performance</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
             Paid sales for the selected period, compared with the previous
             period.
@@ -32,10 +32,10 @@ export function SalesPerformanceCard({ sales }: SalesPerformanceCardProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col gap-5 rounded-xl border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex flex-col gap-5 rounded-xl border border-border/70 bg-gradient-to-br from-primary/[0.055] via-background to-background p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div>
             <p className="text-sm text-muted-foreground">Revenue this period</p>
-            <p className="mt-1 text-3xl font-semibold tracking-tight">
+            <p className="mt-1 text-3xl font-semibold tracking-[-0.04em] tabular-nums">
               {formatDashboardAmount(sales.summary.totalRevenue)}{" "}
               <span className="text-base font-medium text-muted-foreground">
                 Ks
@@ -62,7 +62,7 @@ export function SalesPerformanceCard({ sales }: SalesPerformanceCardProps) {
               </span>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:min-w-56">
+          <div className="grid grid-cols-2 gap-2.5 sm:min-w-56">
             <div className="rounded-lg border bg-background p-3">
               <p className="text-xs text-muted-foreground">Paid orders</p>
               <p className="mt-1 text-lg font-semibold">
@@ -99,12 +99,12 @@ export function SalesPerformanceCard({ sales }: SalesPerformanceCardProps) {
         </div>
 
         <div className="mt-5">
-          <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground">
+          <div className="mb-3 flex items-center justify-between text-[11px] font-medium text-muted-foreground">
             <span>Daily paid revenue</span>
             <span>{sales.series.length} data points</span>
           </div>
           {sales.series.length > 0 ? (
-            <div className="flex h-24 items-end gap-1.5">
+            <div className="relative flex h-28 items-end gap-1.5 overflow-hidden rounded-lg border-b border-border/70 bg-[linear-gradient(to_bottom,transparent_49.5%,var(--color-border)_50%,transparent_50.5%)] px-2 pt-2">
               {sales.series.map((point) => {
                 const revenue = Number(point.revenue)
                 const height =
@@ -117,7 +117,7 @@ export function SalesPerformanceCard({ sales }: SalesPerformanceCardProps) {
                     title={`${formatDashboardDate(point.bucket)}: ${formatDashboardAmount(point.revenue)} Ks`}
                   >
                     <div
-                      className="w-full rounded-t-sm bg-primary/80 transition-colors group-hover:bg-primary"
+                      className="w-full rounded-t-sm bg-primary/65 transition-colors group-hover:bg-primary"
                       style={{
                         height: `${Math.max(height, revenue > 0 ? 6 : 0)}%`,
                       }}

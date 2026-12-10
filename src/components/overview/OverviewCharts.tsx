@@ -34,9 +34,9 @@ function RecentOrderStatusChart({
   })
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Orders by status</CardTitle>
+    <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
+      <CardHeader className="gap-1.5 pb-2">
+        <CardTitle className="text-[15px]">Orders by status</CardTitle>
         <p className="text-sm text-muted-foreground">
           Orders by status for the selected date range.
         </p>
@@ -115,9 +115,9 @@ function ProductsByCategoryChart({
   )
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Products by category</CardTitle>
+    <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
+      <CardHeader className="gap-1.5 pb-2">
+        <CardTitle className="text-[15px]">Products by category</CardTitle>
         <p className="text-sm text-muted-foreground">
           Product distribution across {products.byCategory.length} categories.
         </p>
@@ -135,12 +135,12 @@ function ProductsByCategoryChart({
                 </span>
               </div>
               <div
-                className="h-1.5 overflow-hidden rounded-full bg-muted"
+                className="h-2 overflow-hidden rounded-full bg-muted/80"
                 role="img"
                 aria-label={`${category.categoryName}: ${category.productCount} products`}
               >
                 <div
-                  className="h-full rounded-full bg-primary"
+                  className="h-full rounded-full bg-primary transition-[width] duration-500"
                   style={{
                     width: `${(category.productCount / maxProducts) * 100}%`,
                   }}

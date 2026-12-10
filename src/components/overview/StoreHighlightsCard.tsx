@@ -19,9 +19,9 @@ export function StoreHighlightsCard({
   payments,
 }: StoreHighlightsCardProps) {
   return (
-    <Card>
+    <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
       <CardHeader>
-        <CardTitle className="text-base">At a glance</CardTitle>
+        <CardTitle className="text-[15px]">At a glance</CardTitle>
         <p className="text-sm text-muted-foreground">
           Helpful highlights from your store.
         </p>

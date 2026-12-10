@@ -1,7 +1,8 @@
 import { ArrowUpRight } from "lucide-react"
+import { Link } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { DashboardRecentOrders } from "@/types/dashboard"
 
@@ -14,18 +15,25 @@ interface RecentOrdersTableProps {
 
 export function RecentOrdersTable({ data }: RecentOrdersTableProps) {
   return (
-    <Card className="min-w-0">
+    <Card className="min-w-0 rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="text-base">Recent orders</CardTitle>
+          <CardTitle className="text-[15px]">Recent orders</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
             Latest activity from your store.
           </p>
         </div>
-        <Button variant="ghost" size="sm" className="shrink-0 gap-1">
+        <Link
+          to="/order"
+          className={buttonVariants({
+            variant: "ghost",
+            size: "sm",
+            className: "shrink-0 gap-1",
+          })}
+        >
           All orders
           <ArrowUpRight className="size-4" />
-        </Button>
+        </Link>
       </CardHeader>
       <CardContent className="px-0 pb-2">
         <div className="overflow-x-auto">
