@@ -380,7 +380,7 @@ export function CreateUserDialog({
           </div>
 
           {/* Footer */}
-          <DialogFooter className="border-t bg-white px-6 py-4">
+          <DialogFooter className="border-t bg-white px-10 pb-16">
             <Button
               type="button"
               variant="outline"
