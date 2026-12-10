@@ -48,9 +48,14 @@ export function NavMain({
       <SidebarMenu>
         {items.map((item) => {
           const itemKey = `${title}:${item.title}`
-          const isActive = item.items?.some(
-            (subItem) => location.pathname === subItem.url
-          )
+          const matchingRoutes = (item.items ?? [])
+            .filter(
+              (subItem) =>
+                location.pathname === subItem.url ||
+                location.pathname.startsWith(`${subItem.url}/`)
+            )
+            .sort((a, b) => b.url.length - a.url.length)
+          const isActive = matchingRoutes.length > 0
 
           if (item.items?.length === 1) {
             const subItem = item.items[0]
@@ -112,7 +117,9 @@ export function NavMain({
                     {item.items?.map((subItem) => (
                       <SidebarMenuSubItem key={subItem.url}>
                         <SidebarMenuSubButton
-                          isActive={location.pathname === subItem.url}
+                          isActive={
+                            matchingRoutes[0]?.url === subItem.url
+                          }
                           className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground"
                           render={
                             <NavLink

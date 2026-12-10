@@ -46,7 +46,7 @@ export default function Main() {
     <SidebarProvider>
       <AppSidebar />
 
-      <SidebarInset className="min-w-0 flex-1 bg-background">
+      <SidebarInset className="min-w-0 flex-1 bg-muted/25">
         <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border/70 bg-background/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <SidebarTrigger className="md:hidden" />
           <div className="flex min-w-0 items-center gap-2 text-sm">
@@ -60,7 +60,7 @@ export default function Main() {
           </div>
         </header>
 
-        <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
           <Outlet />
         </div>
       </SidebarInset>

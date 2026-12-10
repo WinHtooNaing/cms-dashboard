@@ -87,13 +87,31 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     return null
   })
 
+  React.useEffect(() => {
+    for (const group of navigationGroups) {
+      const activeItem = group.items.find(
+        (item) =>
+          (item.items?.length ?? 0) > 1 &&
+          item.items?.some(
+            (subItem) =>
+              pathname === subItem.url || pathname.startsWith(`${subItem.url}/`)
+          )
+      )
+
+      if (activeItem) {
+        setOpenItem(`${group.title}:${activeItem.title}`)
+        return
+      }
+    }
+  }, [pathname])
+
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="border-b border-sidebar-border px-4 py-2">
+      <SidebarHeader className="border-b border-sidebar-border/80 bg-sidebar px-4 py-2">
         <Logo />
       </SidebarHeader>
 
-      <SidebarContent className="overflow-x-hidden py-3">
+      <SidebarContent className="overflow-x-hidden py-4">
         {!isPending &&
           !isError &&
           filteredNavigation.map((group) => (
