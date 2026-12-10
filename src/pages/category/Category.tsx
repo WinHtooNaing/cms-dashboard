@@ -120,11 +120,7 @@ const CategoryPage = () => {
       setIsLoading(true)
       setError(null)
 
-      console.log("Fetching categories...")
-
       const data = await getCategories()
-
-      console.log("Categories fetched successfully:", data)
 
       setCategories(data)
     } catch (error) {

@@ -15,7 +15,7 @@ interface RecentOrdersTableProps {
 
 export function RecentOrdersTable({ data }: RecentOrdersTableProps) {
   return (
-    <Card className="min-w-0 rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
+    <Card className="min-w-0 rounded-xl border-border/70 shadow-sm shadow-slate-950/2.5">
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
         <div>
           <CardTitle className="text-[15px]">Recent orders</CardTitle>

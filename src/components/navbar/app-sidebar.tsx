@@ -111,7 +111,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <Logo />
       </SidebarHeader>
 
-      <SidebarContent className="overflow-x-hidden py-5">
+      <SidebarContent className="overflow-x-hidden">
         {!isPending &&
           !isError &&
           filteredNavigation.map((group) => (

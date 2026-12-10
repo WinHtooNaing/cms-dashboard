@@ -1,10 +1,11 @@
 import { useState } from "react"
-import { LoaderCircle, RefreshCw } from "lucide-react"
+import { RefreshCw } from "lucide-react"
 
 import { InventoryHealthCard } from "@/components/overview/InventoryHealthCard"
 import { OverviewCharts } from "@/components/overview/OverviewCharts"
 import { OverviewHeader } from "@/components/overview/OverviewHeader"
 import { OverviewMetricCards } from "@/components/overview/OverviewMetricCards"
+import { OverviewSkeleton } from "@/components/skeletons/OverviewSkeleton"
 import { RecentOrdersTable } from "@/components/overview/RecentOrdersTable"
 import { SalesPerformanceCard } from "@/components/overview/SalesPerformanceCard"
 import { StoreHighlightsCard } from "@/components/overview/StoreHighlightsCard"
@@ -27,17 +28,10 @@ function Overview() {
         onApplyRange={setDateRange}
       />
 
-      {isPending && (
-        <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
-          <CardContent className="flex min-h-56 items-center justify-center gap-3 text-sm text-muted-foreground">
-            <LoaderCircle className="size-5 animate-spin text-primary" />
-            Loading dashboard analytics…
-          </CardContent>
-        </Card>
-      )}
+      {isPending && <OverviewSkeleton />}
 
       {isError && (
-        <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
+        <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/2.5">
           <CardContent className="flex min-h-56 flex-col items-center justify-center gap-3 text-center">
             <p className="font-medium">Couldn’t load dashboard analytics</p>
             <p className="max-w-xl text-sm text-muted-foreground">

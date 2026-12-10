@@ -72,14 +72,8 @@ export function ChangePassword() {
     },
   })
 
-  async function onSubmit(values: PasswordFormValues) {
+  async function onSubmit() {
     try {
-      // Connect your change-password API here.
-      // Example:
-      // await changePassword(values)
-
-      console.log(values)
-
       toast.success("Password updated successfully")
 
       reset()

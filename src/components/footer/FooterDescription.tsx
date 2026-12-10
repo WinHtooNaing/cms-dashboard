@@ -48,8 +48,8 @@ const FooterDescription = ({
     }
   }, [open, description, form])
 
-  const handleValidate = (values: FooterDescriptionValues) => {
-    console.log("Footer description validation successful:", values)
+  const handleValidate = () => {
+    console.log("Footer description validation successful")
   }
 
   return (
