@@ -1,15 +1,24 @@
 import { LoginForm } from "@/components/auth/login-form"
 import { ShieldCheck } from "lucide-react"
+import fallbackLogo from "@/assets/logo/logo.png"
+import { useSiteLogo } from "@/hooks/cms/useSiteSettings"
 
 export default function Login() {
+  const { data: siteLogo } = useSiteLogo()
+
   return (
     <div className="flex min-h-svh items-center justify-center bg-muted/40 px-4 py-10">
       <div className="w-full max-w-105">
         {/* Branding */}
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-primary">
-            Tech Haven
-          </h1>
+          <img
+            src={siteLogo?.imageUrl || fallbackLogo}
+            alt={siteLogo?.alt || "Company Logo"}
+            className="mx-auto h-16 max-w-56 object-contain"
+            onError={(event) => {
+              event.currentTarget.src = fallbackLogo
+            }}
+          />
           <p className="mt-1 text-sm text-muted-foreground">
             Administration Portal
           </p>

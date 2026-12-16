@@ -1,29 +1,86 @@
+import { useState } from "react"
+import { RefreshCw } from "lucide-react"
+
 import { InventoryHealthCard } from "@/components/overview/InventoryHealthCard"
 import { OverviewCharts } from "@/components/overview/OverviewCharts"
 import { OverviewHeader } from "@/components/overview/OverviewHeader"
 import { OverviewMetricCards } from "@/components/overview/OverviewMetricCards"
+import { OverviewSkeleton } from "@/components/skeletons/OverviewSkeleton"
 import { RecentOrdersTable } from "@/components/overview/RecentOrdersTable"
 import { SalesPerformanceCard } from "@/components/overview/SalesPerformanceCard"
 import { StoreHighlightsCard } from "@/components/overview/StoreHighlightsCard"
+import { getCurrentUtcMonthRange } from "@/components/overview/overview-format"
+import { useOverviewAnalytics } from "@/components/overview/useOverviewAnalytics"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 
 function Overview() {
-  return (
-    <div className="space-y-6 pb-8">
-      <OverviewHeader />
-      <OverviewMetricCards />
-      <OverviewCharts />
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
-        <SalesPerformanceCard />
-        <InventoryHealthCard />
-      </section>
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
-        <StoreHighlightsCard />
-        <RecentOrdersTable />
-      </section>
+  const [dateRange, setDateRange] = useState(() => getCurrentUtcMonthRange())
+  const { data, isPending, isFetching, isError, error, refetch } =
+    useOverviewAnalytics(dateRange)
 
-      <p className="text-right text-xs text-muted-foreground">
-        Sample analytics · Updated Dec 8, 2026
-      </p>
+  return (
+    <div className="space-y-6 pb-10">
+      <OverviewHeader
+        startDate={dateRange.startDate}
+        endDate={dateRange.endDate}
+        isFetching={isFetching}
+        onApplyRange={setDateRange}
+      />
+
+      {isPending && <OverviewSkeleton />}
+
+      {isError && (
+        <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/2.5">
+          <CardContent className="flex min-h-56 flex-col items-center justify-center gap-3 text-center">
+            <p className="font-medium">Couldn’t load dashboard analytics</p>
+            <p className="max-w-xl text-sm text-muted-foreground">
+              {error instanceof Error
+                ? error.message
+                : "An unexpected error occurred while loading dashboard data."}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+            >
+              <RefreshCw
+                className={`size-4 ${isFetching ? "animate-spin" : ""}`}
+              />
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {data && (
+        <>
+          <OverviewMetricCards
+            overview={data.overview}
+            customers={data.customers}
+            products={data.products}
+          />
+          <OverviewCharts orders={data.orders} products={data.products} />
+          <section className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+            <SalesPerformanceCard sales={data.sales} />
+            <InventoryHealthCard
+              overview={data.overview}
+              products={data.products}
+            />
+          </section>
+          <section className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+            <StoreHighlightsCard
+              overview={data.overview}
+              customers={data.customers}
+              payments={data.payments}
+            />
+            <RecentOrdersTable data={data.recentOrders} />
+          </section>
+          <p className="text-right text-[11px] text-muted-foreground">
+            Analytics updated {new Date().toLocaleString()}
+          </p>
+        </>
+      )}
     </div>
   )
 }
