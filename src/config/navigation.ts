@@ -234,3 +234,27 @@ export const navigationGroups: NavigationGroup[] = [
     ],
   },
 ]
+
+export function getDefaultRoute(permissions: readonly string[]): string {
+  for (const group of navigationGroups) {
+    for (const item of group.items) {
+      if (item.permission && !permissions.includes(item.permission)) {
+        continue
+      }
+
+      const permittedChild = item.items?.find(
+        (child) => !child.permission || permissions.includes(child.permission)
+      )
+
+      if (permittedChild) {
+        return permittedChild.url
+      }
+
+      if (!item.items?.length) {
+        return item.url
+      }
+    }
+  }
+
+  return "/profile"
+}
