@@ -1,5 +1,4 @@
-
-
+import axios from "axios"
 import api from "@/lib/axios"
 import type { AuthUser } from "@/lib/auth"
 import { clearAuthStorage } from "@/lib/auth"
@@ -30,6 +29,10 @@ interface ApiResponse<T> {
   path: string
 }
 
+interface RefreshResponse {
+  accessToken: string
+}
+
 export const loginUser = async (
   payload: LoginPayload
 ): Promise<LoginResponse> => {
@@ -54,9 +57,13 @@ export const fetchCurrentUser = async (): Promise<CurrentUserResponse> => {
 
 export async function logoutUser() {
   const accessToken = localStorage.getItem("accessToken")
+  const logoutPayload = logoutRefreshToken
+    ? { refreshToken: logoutRefreshToken }
+    : undefined
+
   const logoutRequest = api.post(
     "/auth/logout",
-    logoutRefreshToken ? { refreshToken: logoutRefreshToken } : undefined,
+    logoutPayload,
     {
       headers: accessToken
         ? { Authorization: `Bearer ${accessToken}` }
@@ -68,7 +75,30 @@ export async function logoutUser() {
   logoutRefreshToken = null
 
   try {
-    await logoutRequest
+    try {
+      await logoutRequest
+    } catch (error) {
+      if (!axios.isAxiosError(error) || error.response?.status !== 401) {
+        throw error
+      }
+
+      // The access token can expire before logout is clicked. Refresh through
+      // the HttpOnly cookie, then retry logout once with the fresh access token.
+      const refreshResponse = await api.post<ApiResponse<RefreshResponse>>(
+        "/auth/refresh"
+      )
+      const refreshedAccessToken = refreshResponse.data.data.accessToken
+
+      if (!refreshedAccessToken) {
+        throw new Error("Refresh response did not contain an access token")
+      }
+
+      await api.post("/auth/logout", logoutPayload, {
+        headers: {
+          Authorization: `Bearer ${refreshedAccessToken}`,
+        },
+      })
+    }
   } finally {
     clearAuthStorage()
     logoutRefreshToken = null

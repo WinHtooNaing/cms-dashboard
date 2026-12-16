@@ -16,7 +16,7 @@ export default function AccessDeniedPage() {
       </p>
 
       <Link
-        to="/overview"
+        to="/"
         className="mt-6 inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
       >
         <ArrowLeft className="h-4 w-4" />

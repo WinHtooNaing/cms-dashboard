@@ -29,6 +29,7 @@ import Order from "./pages/order/Orders"
 import { GuestRoute } from "./components/auth/GuestRoute"
 import { ProtectedRoute } from "./components/auth/ProtectedRoute"
 import PermissionRoute from "./components/auth/PermissionRoute"
+import DefaultRoute from "./components/auth/DefaultRoute"
 
 import UserManagement from "./pages/user/Users"
 import RolesPage from "./pages/role/Roles"
@@ -58,7 +59,7 @@ const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <Navigate to="/products" replace />,
+            element: <DefaultRoute />,
           },
 
           {

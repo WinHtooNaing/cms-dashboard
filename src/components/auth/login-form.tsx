@@ -55,7 +55,7 @@ export function LoginForm() {
         description: `Welcome back, ${response.user.name}!`,
       })
 
-      navigate("/products", { replace: true })
+      navigate("/", { replace: true })
     } catch (error) {
       toast.error(getApiErrorMessage(error))
     }

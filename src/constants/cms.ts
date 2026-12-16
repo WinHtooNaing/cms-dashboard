@@ -4,6 +4,7 @@ export const CMS_DOCUMENT_KEYS = {
   SITE_SETTINGS: "site-settings",
   CONTACT_US: "contact-us",
   FOOTER: "footer",
+  PAYMENT_QR: "payment-qr",
 } as const
 
 export const FOOTER_SECTION_KEYS = {
@@ -32,5 +33,10 @@ export const HOME_SECTION_KEYS = {
 
 export const SITE_SETTING_SECTION_KEYS = {
   HEADER: "header",
+} as const
+
+export const PAYMENT_QR_SECTION_KEYS = {
+  KPAY: "kpay",
+  WAVE_PAY: "wavepay",
 } as const
 

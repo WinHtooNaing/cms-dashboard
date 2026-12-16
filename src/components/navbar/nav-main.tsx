@@ -41,16 +41,21 @@ export function NavMain({
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="mb-1 px-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+      <SidebarGroupLabel className="mb-2 px-3 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground/75 uppercase">
         {title}
       </SidebarGroupLabel>
 
       <SidebarMenu>
         {items.map((item) => {
           const itemKey = `${title}:${item.title}`
-          const isActive = item.items?.some(
-            (subItem) => location.pathname === subItem.url
-          )
+          const matchingRoutes = (item.items ?? [])
+            .filter(
+              (subItem) =>
+                location.pathname === subItem.url ||
+                location.pathname.startsWith(`${subItem.url}/`)
+            )
+            .sort((a, b) => b.url.length - a.url.length)
+          const isActive = matchingRoutes.length > 0
 
           if (item.items?.length === 1) {
             const subItem = item.items[0]
@@ -59,7 +64,7 @@ export function NavMain({
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
                   tooltip={item.title}
-                  className="h-9"
+                  className="h-10 rounded-lg px-3 text-[13px] font-medium transition-colors"
                   isActive={isActive}
                   render={
                     <NavLink
@@ -83,9 +88,7 @@ export function NavMain({
             <Collapsible
               key={item.title}
               open={openItem === itemKey}
-              onOpenChange={(open) =>
-                onOpenItemChange(open ? itemKey : null)
-              }
+              onOpenChange={(open) => onOpenItemChange(open ? itemKey : null)}
               className="group/collapsible"
             >
               <SidebarMenuItem>
@@ -93,7 +96,7 @@ export function NavMain({
                   render={
                     <SidebarMenuButton
                       tooltip={item.title}
-                      className="h-9"
+                      className="h-10 rounded-lg px-3 text-[13px] font-medium transition-colors"
                       isActive={isActive}
                     />
                   }
@@ -112,8 +115,8 @@ export function NavMain({
                     {item.items?.map((subItem) => (
                       <SidebarMenuSubItem key={subItem.url}>
                         <SidebarMenuSubButton
-                          isActive={location.pathname === subItem.url}
-                          className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground"
+                          isActive={matchingRoutes[0]?.url === subItem.url}
+                          className="rounded-lg hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground"
                           render={
                             <NavLink
                               to={subItem.url}
