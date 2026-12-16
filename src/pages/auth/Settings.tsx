@@ -19,9 +19,7 @@ const Settings = () => {
       password: "",
     },
   })
-  function onSubmit(data: z.infer<typeof loginSchema>) {
-    console.log(data)
-  }
+  function onSubmit() {}
   return (
     <>
       <div className="mx-auto w-full max-w-7xl space-y-6">

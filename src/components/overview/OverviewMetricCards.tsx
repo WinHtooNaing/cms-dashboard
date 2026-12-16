@@ -50,27 +50,32 @@ export function OverviewMetricCards({
       {metrics.map((metric) => {
         const Icon = metric.icon
         return (
-          <Card key={metric.label} className="gap-0 py-0">
-            <CardContent className="p-5">
+          <Card
+            key={metric.label}
+            className="gap-0 rounded-xl border-border/70 bg-card py-0 shadow-sm shadow-slate-950/[0.025] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-slate-950/[0.06]"
+          >
+            <CardContent className="p-5 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <p className="text-[13px] font-medium text-muted-foreground">
                     {metric.label}
                   </p>
-                  <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-2xl font-semibold tracking-tight">
+                  <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-[1.8rem] leading-none font-semibold tracking-[-0.04em] tabular-nums">
                       {metric.value}
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-[11px] font-medium text-muted-foreground">
                       {metric.unit}
                     </span>
                   </p>
                 </div>
-                <div className={`rounded-xl p-2.5 ${metric.tone}`}>
-                  <Icon className="size-5" />
+                <div
+                  className={`rounded-xl p-2.5 ring-1 ring-current/10 ${metric.tone}`}
+                >
+                  <Icon className="size-[18px]" />
                 </div>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">
+              <p className="mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground">
                 {metric.detail}
               </p>
             </CardContent>
