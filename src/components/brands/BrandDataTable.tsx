@@ -570,7 +570,23 @@ const BrandDataTable = () => {
               </TableRow>
             ) : table.getRowModel().rows.length > 0 ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow
+                  key={row.id}
+                  className="cursor-pointer"
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Edit brand ${row.original.name}`}
+                  onClick={(event) => {
+                    if ((event.target as HTMLElement).closest("button,[role='menuitem']")) return
+                    handleOpenEdit(row.original)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault()
+                      handleOpenEdit(row.original)
+                    }
+                  }}
+                >
                   {row.getAllCells().map((cell) =>
                     cell.column.id === "actions" ? (
                       <TableCell key={cell.id}>

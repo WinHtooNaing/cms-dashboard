@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react"
+import { PageHeader } from "@/components/common/PageHeader"
 
 type AboutPageHeaderProps = {
   icon: LucideIcon
@@ -7,28 +8,17 @@ type AboutPageHeaderProps = {
 }
 
 const AboutPageHeader = ({
-  icon: Icon,
+  icon,
   title,
   description,
 }: AboutPageHeaderProps) => {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <Icon className="h-6 w-6" />
-        </div>
-
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-2xl">
-            {title}
-          </h1>
-
-          <p className="max-w-3xl text-sm text-muted-foreground sm:text-base">
-            {description}
-          </p>
-        </div>
-      </div>
-    </div>
+    <PageHeader
+      eyebrow="Content Management"
+      icon={icon}
+      title={title}
+      description={description}
+    />
   )
 }
 

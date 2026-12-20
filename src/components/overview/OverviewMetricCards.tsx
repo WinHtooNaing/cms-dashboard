@@ -1,10 +1,7 @@
+import { ArrowUpRight } from "lucide-react"
+import { Link } from "react-router-dom"
 import { Card, CardContent } from "@/components/ui/card"
-import type {
-  DashboardCustomers,
-  DashboardOverview,
-  DashboardProducts,
-} from "@/types/dashboard"
-
+import type { DashboardCustomers, DashboardOverview, DashboardProducts } from "@/types/dashboard"
 import { formatDashboardAmount } from "./overview-format"
 import { metricIcons } from "./overview-data"
 
@@ -14,72 +11,74 @@ interface OverviewMetricCardsProps {
   products: DashboardProducts
 }
 
-export function OverviewMetricCards({
-  overview,
-  customers,
-  products,
-}: OverviewMetricCardsProps) {
+export function OverviewMetricCards({ overview, customers, products }: OverviewMetricCardsProps) {
   const metrics = [
     {
       ...metricIcons.revenue,
       value: formatDashboardAmount(overview.totalRevenue),
+      suffix: "Ks",
       detail: "Paid, non-cancelled orders",
+      to: "/order",
     },
     {
       ...metricIcons.orders,
       value: overview.totalOrders.toLocaleString(),
-      detail: `${overview.pendingOrders.toLocaleString()} pending`,
+      suffix: "",
+      detail: `${overview.pendingOrders.toLocaleString()} pending orders`,
+      to: "/order",
     },
     {
       ...metricIcons.customers,
       value: customers.totalCustomers.toLocaleString(),
+      suffix: "",
       detail: `${customers.newCustomersInRange.toLocaleString()} new this period`,
+      to: null,
     },
     {
       ...metricIcons.products,
       value: products.summary.totalProducts.toLocaleString(),
+      suffix: "",
       detail: `${products.summary.activeProducts.toLocaleString()} active · ${products.summary.inactiveProducts.toLocaleString()} inactive`,
+      to: "/products",
     },
   ]
-
   return (
-    <section
-      aria-label="Store metrics"
-      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-    >
+    <section aria-label="Store metrics" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
       {metrics.map((metric) => {
         const Icon = metric.icon
-        return (
-          <Card
-            key={metric.label}
-            className="gap-0 rounded-xl border-border/70 bg-card py-0 shadow-sm shadow-slate-950/[0.025] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-slate-950/[0.06]"
-          >
-            <CardContent className="p-5 sm:p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[13px] font-medium text-muted-foreground">
-                    {metric.label}
-                  </p>
-                  <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-[1.8rem] leading-none font-semibold tracking-[-0.04em] tabular-nums">
-                      {metric.value}
-                    </span>
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      {metric.unit}
-                    </span>
-                  </p>
-                </div>
-                <div
-                  className={`rounded-xl p-2.5 ring-1 ring-current/10 ${metric.tone}`}
-                >
-                  <Icon className="size-[18px]" />
-                </div>
+        const cardInner = (
+          <Card className="h-full gap-0 rounded-2xl border border-border py-0 shadow-sm shadow-slate-950/5 ring-0 transition-all hover:border-primary/25 hover:shadow-md">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-muted-foreground">{metric.label}</p>
+                <span className={`rounded-xl p-2.5 ${metric.tone}`}>
+                  <Icon className="size-5" />
+                </span>
               </div>
-              <p className="mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                {metric.detail}
+              <p className="mt-2.5 text-[1.85rem] leading-tight font-bold tracking-[-0.04em] tabular-nums">
+                {metric.value}{" "}
+                {metric.suffix && (
+                  <span className="text-sm font-medium tracking-normal text-muted-foreground">
+                    {metric.suffix}
+                  </span>
+                )}
               </p>
+              <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="truncate">{metric.detail}</span>
+                {metric.to && (
+                  <ArrowUpRight className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover/metric:opacity-100" />
+                )}
+              </div>
             </CardContent>
           </Card>
+        )
+
+        return metric.to ? (
+          <Link key={metric.label} to={metric.to} className="group/metric block rounded-2xl focus-visible:outline-2 focus-visible:outline-primary">
+            {cardInner}
+          </Link>
+        ) : (
+          <div key={metric.label}>{cardInner}</div>
         )
       })}
     </section>

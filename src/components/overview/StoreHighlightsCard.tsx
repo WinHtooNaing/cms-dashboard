@@ -1,4 +1,5 @@
-import { Check, CircleAlert, Clock3, UsersRound } from "lucide-react"
+import { ArrowUpRight, Check, CircleAlert, Clock3, UsersRound } from "lucide-react"
+import { Link } from "react-router-dom"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type {
@@ -19,14 +20,14 @@ export function StoreHighlightsCard({
   payments,
 }: StoreHighlightsCardProps) {
   return (
-    <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/2.5">
-      <CardHeader>
-        <CardTitle className="text-[15px]">At a glance</CardTitle>
+    <Card className="rounded-2xl border border-border shadow-sm shadow-slate-950/5 ring-0">
+      <CardHeader className="border-b border-border/70 pb-4">
+        <CardTitle className="text-base font-semibold">At a glance</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Helpful highlights from your store.
+          Operational signals and payment activity from your store.
         </p>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 pt-1">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 rounded-lg bg-emerald-50 p-2 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
             <Check className="size-4" />
@@ -67,24 +68,30 @@ export function StoreHighlightsCard({
           </div>
         </div>
         <div className="flex items-center justify-between border-t pt-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
+          <Link
+            to="/order?status=PENDING"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+          >
             <Clock3 className="size-3.5" />
             Pending proof reviews
-          </span>
-          <span className="font-semibold text-foreground">
+            {payments.pendingProofReviewCount > 0 && (
+              <ArrowUpRight className="size-3" />
+            )}
+          </Link>
+          <span className="font-semibold text-foreground tabular-nums">
             {payments.pendingProofReviewCount}
           </span>
         </div>
         <div className="space-y-2 border-t pt-4">
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">Payment attempts</span>
-            <span className="font-semibold">{payments.totalAttempts}</span>
+            <span className="font-semibold tabular-nums">{payments.totalAttempts}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {payments.byMethod.map((method) => (
               <span
                 key={method.method}
-                className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground"
+                className="rounded-md bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
               >
                 {method.method}: {method.paidOrderCount} paid
               </span>

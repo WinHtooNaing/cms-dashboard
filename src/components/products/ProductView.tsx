@@ -9,20 +9,34 @@ import {
   FolderOpen,
   CircleCheck,
   CircleX,
+  SquarePen,
+  PackagePlus,
+  SlidersHorizontal,
 } from "lucide-react"
 
 import { Link, useParams } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Dialog } from "@/components/ui/dialog"
 
 import { Card, CardContent } from "@/components/ui/card"
 
 import ProductViewSkeleton from "@/components/skeletons/ProductViewSkeleton"
 
-import { getProductById } from "@/service/product.service"
+import {
+  getProductById,
+  updateProduct,
+  type UpdateProductPayload,
+} from "@/service/product.service"
 import { getCategories } from "@/service/category.service"
 import { getBrands } from "@/service/brand.service"
+import ProductDialog from "./ProductDialog"
+import StockInitializeDialog from "./StockInitializeDialog"
+import StockAdjustmentDialog from "./StockAdjustmentDialog"
+import DeleteDialog from "../deleteDialog/DeleteDialog"
 
 const formatPrice = (price: string | number) => {
   return `${Number(price).toLocaleString()} Ks`
@@ -38,6 +52,11 @@ const formatDate = (date: string) => {
 
 const ProductView = () => {
   const { id } = useParams<{ id: string }>()
+  const queryClient = useQueryClient()
+  const [editOpen, setEditOpen] = useState(false)
+  const [initializeOpen, setInitializeOpen] = useState(false)
+  const [adjustOpen, setAdjustOpen] = useState(false)
+  const [deactivateOpen, setDeactivateOpen] = useState(false)
 
   // Fetch product
   const {
@@ -64,6 +83,40 @@ const ProductView = () => {
   })
 
   const brands = brandResponse?.items ?? []
+
+  const statusMutation = useMutation({
+    mutationFn: (isActive: boolean) => {
+      if (!product) throw new Error("Product is not loaded.")
+
+      const payload: UpdateProductPayload = {
+        name: product.name,
+        slug: product.slug,
+        brandId: product.brandId ?? product.brand?.id ?? "",
+        sku: product.sku,
+        description: product.description,
+        price: Number(product.price),
+        originalPrice:
+          product.originalPrice != null
+            ? Number(product.originalPrice)
+            : undefined,
+        categoryId: product.categoryId ?? product.category?.id ?? "",
+        isActive,
+      }
+      return updateProduct(product.id, payload)
+    },
+    onSuccess: async (_, isActive) => {
+      toast.success(
+        `Product ${isActive ? "activated" : "deactivated"} successfully`
+      )
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["product", id] }),
+        queryClient.invalidateQueries({ queryKey: ["products"] }),
+      ])
+    },
+    onError: () => {
+      toast.error("Failed to update product status")
+    },
+  })
 
   if (isLoading) {
     return <ProductViewSkeleton />
@@ -115,6 +168,7 @@ const ProductView = () => {
     Number(product.discountPercentage) > 0
 
   const isActive = product.isActive
+  const quantity = product.stock?.availableQuantity ?? 0
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-10">
@@ -142,7 +196,7 @@ const ProductView = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
                 isActive
@@ -158,7 +212,66 @@ const ProductView = () => {
 
               {isActive ? "Active" : "Inactive"}
             </span>
+            <Button variant="outline" onClick={() => setEditOpen(true)}>
+              <SquarePen className="size-4" />
+              Edit
+            </Button>
+            {quantity <= 0 ? (
+              <Button variant="outline" onClick={() => setInitializeOpen(true)}>
+                <PackagePlus className="size-4" />
+                Initialize Stock
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => setAdjustOpen(true)}>
+                <SlidersHorizontal className="size-4" />
+                Adjust Stock
+              </Button>
+            )}
+            {isActive ? (
+              <Button
+                variant="destructive"
+                onClick={() => setDeactivateOpen(true)}
+              >
+                <CircleX className="size-4" />
+                Deactivate
+              </Button>
+            ) : (
+              <Button
+                onClick={() => statusMutation.mutate(true)}
+                disabled={statusMutation.isPending}
+              >
+                <CircleCheck className="size-4" />
+                Activate
+              </Button>
+            )}
           </div>
+          <Dialog open={editOpen} onOpenChange={setEditOpen}>
+            <ProductDialog
+              mode="update"
+              product={product}
+              onClose={() => setEditOpen(false)}
+            />
+          </Dialog>
+          <Dialog open={initializeOpen} onOpenChange={setInitializeOpen}>
+            <StockInitializeDialog
+              product={product}
+              onClose={() => setInitializeOpen(false)}
+            />
+          </Dialog>
+          <Dialog open={adjustOpen} onOpenChange={setAdjustOpen}>
+            <StockAdjustmentDialog
+              product={product}
+              onClose={() => setAdjustOpen(false)}
+            />
+          </Dialog>
+          <DeleteDialog
+            open={deactivateOpen}
+            onOpenChange={setDeactivateOpen}
+            title="Deactivate Product?"
+            description={`Are you sure you want to deactivate "${product.name}"? It may no longer be available in the storefront.`}
+            confirmText={statusMutation.isPending ? "Deactivating..." : "Deactivate"}
+            onConfirm={() => statusMutation.mutate(false)}
+          />
         </div>
       </div>
 

@@ -1,13 +1,14 @@
 import {
-  BracesIcon,
-  ChartArea,
+  BarChart3,
   Contact,
+  FolderTree,
   House,
   Info,
-  LayoutDashboard,
   Package,
   QrCode,
   ShoppingCart,
+  SlidersHorizontal,
+  Tag,
   User,
 } from "lucide-react"
 
@@ -40,7 +41,7 @@ export const navigationGroups: NavigationGroup[] = [
       {
         title: "Overview",
         url: "/overview",
-        icon: ChartArea,
+        icon: BarChart3,
 
         items: [
           {
@@ -81,7 +82,7 @@ export const navigationGroups: NavigationGroup[] = [
       {
         title: "Brand",
         url: "/brand",
-        icon: BracesIcon,
+        icon: Tag,
 
         items: [
           {
@@ -95,7 +96,7 @@ export const navigationGroups: NavigationGroup[] = [
       {
         title: "Categories",
         url: "/category",
-        icon: LayoutDashboard,
+        icon: FolderTree,
 
         items: [
           {
@@ -217,7 +218,7 @@ export const navigationGroups: NavigationGroup[] = [
       {
         title: "Global Settings",
         url: "/header",
-        icon: LayoutDashboard,
+        icon: SlidersHorizontal,
         items: [
           {
             title: "Header",

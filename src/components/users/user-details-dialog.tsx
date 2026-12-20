@@ -1,6 +1,20 @@
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import { Shield, CircleSlash } from "lucide-react"
+import { useState } from "react"
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 import {
   Dialog,
@@ -16,6 +30,9 @@ import { getRoles } from "@/service/role.service"
 
 type UserDetailsDialogProps = UserDialogProps & {
   roles: Awaited<ReturnType<typeof getRoles>>
+  currentUserId?: string
+  onAssignRole?: (user: import("@/types/user").User) => void
+  onUpdateStatus?: (user: import("@/types/user").User, status: import("@/types/user").UserStatus) => void
 }
 
 const roleStyles: Record<string, string> = {
@@ -38,12 +55,17 @@ export function UserDetailsDialog({
   open,
   onOpenChange,
   roles,
+  currentUserId,
+  onAssignRole,
+  onUpdateStatus,
 }: UserDetailsDialogProps) {
   const selectedRole = roles.find((role) => role.id === user?.roleId)
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false)
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-xl">
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>User Details</DialogTitle>
 
@@ -121,9 +143,66 @@ export function UserDetailsDialog({
                 </p>
               )}
             </div>
+
+            <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+              {onAssignRole && (
+                <Button
+                  variant="outline"
+                  disabled={user.id === currentUserId}
+                  onClick={() => {
+                    onOpenChange(false)
+                    onAssignRole(user)
+                  }}
+                >
+                  <Shield className="size-4" />
+                  Assign Role
+                </Button>
+              )}
+              {onUpdateStatus && (
+                <Button
+                  variant={user.status === "ACTIVE" ? "destructive" : "default"}
+                  disabled={user.id === currentUserId}
+                  onClick={() => setStatusDialogOpen(true)}
+                >
+                  <CircleSlash className="size-4" />
+                  {user.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                </Button>
+              )}
+            </div>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+      {user && onUpdateStatus && (
+        <AlertDialog open={statusDialogOpen} onOpenChange={setStatusDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {user.status === "ACTIVE" ? "Deactivate User?" : "Activate User?"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {user.status === "ACTIVE"
+                  ? `Are you sure you want to deactivate ${user.name}'s account?`
+                  : `Are you sure you want to activate ${user.name}'s account?`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  onOpenChange(false)
+                  onUpdateStatus(
+                    user,
+                    user.status === "ACTIVE" ? "DEACTIVATED" : "ACTIVE"
+                  )
+                }}
+              >
+                {user.status === "ACTIVE" ? "Deactivate" : "Activate"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </>
   )
 }

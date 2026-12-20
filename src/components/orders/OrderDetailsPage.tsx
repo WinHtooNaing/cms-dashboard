@@ -62,22 +62,41 @@ const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 }
 
 const orderStatusClassNames: Record<OrderStatus, string> = {
-  PENDING: "border-amber-200 bg-amber-50 text-amber-700",
-  CONFIRMED: "border-blue-200 bg-blue-50 text-blue-700",
-  PROCESSING: "border-violet-200 bg-violet-50 text-violet-700",
-  SHIPPED: "border-indigo-200 bg-indigo-50 text-indigo-700",
-  DELIVERED: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  CANCELLED: "border-red-200 bg-red-50 text-red-700",
+  PENDING:
+    "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300",
+  CONFIRMED:
+    "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300",
+  PROCESSING:
+    "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900 dark:bg-orange-950/50 dark:text-orange-300",
+  SHIPPED:
+    "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/50 dark:text-sky-300",
+  DELIVERED:
+    "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300",
+  CANCELLED:
+    "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300",
 }
 
 const paymentStatusClassNames: Record<string, string> = {
-  PENDING: "border-amber-200 bg-amber-50 text-amber-700",
-  UNDER_REVIEW: "border-blue-200 bg-blue-50 text-blue-700",
-  PAID: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  REJECTED: "border-red-200 bg-red-50 text-red-700",
-  FAILED: "border-red-200 bg-red-50 text-red-700",
-  REFUNDED: "border-slate-200 bg-slate-50 text-slate-700",
+  PENDING:
+    "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300",
+  UNDER_REVIEW:
+    "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/50 dark:text-sky-300",
+  PAID: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300",
+  REJECTED:
+    "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300",
+  FAILED:
+    "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300",
+  REFUNDED:
+    "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300",
 }
+
+const FULFILLMENT_STEPS: OrderStatus[] = [
+  "PENDING",
+  "CONFIRMED",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+]
 
 const parseAmount = (amount: string | number | null | undefined) => {
   if (typeof amount === "number") {
@@ -377,6 +396,8 @@ function OrderDetailsView({
           All orders
         </Button>
       </header>
+
+      <OrderFulfillmentStepper status={order.status} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main className="space-y-6">
@@ -847,6 +868,59 @@ function PaymentProofCard({
             </p>
           </div>
         )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function OrderFulfillmentStepper({ status }: { status: OrderStatus }) {
+  if (status === "CANCELLED") {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 px-5 py-3.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+        <X className="size-4 shrink-0" />
+        <span className="font-medium">
+          This order has been cancelled and will not be fulfilled.
+        </span>
+      </div>
+    )
+  }
+
+  const currentIndex = FULFILLMENT_STEPS.indexOf(status)
+
+  return (
+    <Card className="gap-0 rounded-2xl border border-border py-0 shadow-sm shadow-slate-950/5 ring-0">
+      <CardContent className="px-5 py-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {FULFILLMENT_STEPS.map((step, index) => {
+            const completed = index <= currentIndex
+            const isCurrent = index === currentIndex
+            return (
+              <div key={step} className="flex items-center gap-2.5">
+                <div
+                  className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors ${
+                    completed
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-muted/50 text-muted-foreground"
+                  } ${isCurrent ? "ring-4 ring-primary/15" : ""}`}
+                >
+                  {index < currentIndex ? <Check className="size-3.5" /> : index + 1}
+                </div>
+                <div className="min-w-0">
+                  <p
+                    className={`truncate text-xs font-semibold ${
+                      completed ? "text-foreground" : "text-muted-foreground"
+                    }`}
+                  >
+                    {formatStatus(step)}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {isCurrent ? "Current stage" : completed ? "Completed" : "Upcoming"}
+                  </p>
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </CardContent>
     </Card>
   )

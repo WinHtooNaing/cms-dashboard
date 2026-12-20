@@ -31,7 +31,7 @@ type User = {
 }
 
 export function NavUser({ user }: { user: User }) {
-  const { isMobile } = useSidebar()
+  const { isMobile, state } = useSidebar()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -62,7 +62,12 @@ export function NavUser({ user }: { user: User }) {
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
+              <SidebarMenuButton
+                size="lg"
+                className={`aria-expanded:bg-muted ${
+                  state === "collapsed" ? "justify-center" : ""
+                }`}
+              />
             }
           >
             <Avatar>
@@ -70,12 +75,18 @@ export function NavUser({ user }: { user: User }) {
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
 
-            <div className="grid flex-1 text-left text-sm leading-tight">
+            <div
+              className={`grid flex-1 text-left text-sm leading-tight ${
+                state === "collapsed" ? "hidden" : ""
+              }`}
+            >
               <span className="truncate font-medium">{user.name}</span>
               <span className="truncate text-xs">{user.email}</span>
             </div>
 
-            <ChevronsUpDownIcon className="ml-auto size-4" />
+            {state !== "collapsed" && (
+              <ChevronsUpDownIcon className="ml-auto size-4" />
+            )}
           </DropdownMenuTrigger>
 
           <DropdownMenuContent
