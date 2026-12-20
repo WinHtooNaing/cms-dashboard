@@ -1,6 +1,6 @@
-import { Boxes, CircleAlert, PackageCheck, PackageX } from "lucide-react"
-
-import { Badge } from "@/components/ui/badge"
+import { ArrowUpRight, Boxes, PackageMinus, PackageX } from "lucide-react"
+import { Link } from "react-router-dom"
+import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { DashboardOverview, DashboardProducts } from "@/types/dashboard"
 
@@ -9,72 +9,97 @@ interface InventoryHealthCardProps {
   products: DashboardProducts
 }
 
-export function InventoryHealthCard({
-  overview,
-  products,
-}: InventoryHealthCardProps) {
-  const stockAlerts =
-    products.summary.lowStockProducts + products.summary.outOfStockProducts
+export function InventoryHealthCard({ overview, products }: InventoryHealthCardProps) {
+  const { totalProducts, activeProducts, lowStockProducts, outOfStockProducts, lowStockThreshold } = products.summary
+  const alerts = lowStockProducts + outOfStockProducts
+  const healthyProducts = Math.max(0, totalProducts - alerts)
+  const safeTotal = Math.max(totalProducts, 1)
+  const healthyPct = (healthyProducts / safeTotal) * 100
+  const lowPct = (lowStockProducts / safeTotal) * 100
+  const outPct = (outOfStockProducts / safeTotal) * 100
 
   return (
-    <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/2.5">
-      <CardHeader className="space-y-1">
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-[15px]">Inventory health</CardTitle>
-          <Badge variant="outline" className="gap-1.5 font-normal">
-            <CircleAlert className="size-3.5 text-amber-600" />
-            {stockAlerts} need attention
-          </Badge>
+    <Card className="gap-0 rounded-2xl border border-border py-0 shadow-sm shadow-slate-950/5 ring-0">
+      <CardHeader className="flex flex-row items-start justify-between gap-2 border-b border-border/70 px-5 py-5 sm:px-6">
+        <div>
+          <CardTitle className="text-base font-semibold">Inventory health</CardTitle>
+          <p className="text-sm text-muted-foreground">Stock levels in your catalog</p>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Stock levels across your product catalog.
-        </p>
+        <Link
+          to="/products"
+          className={buttonVariants({ variant: "ghost", size: "sm", className: "shrink-0 gap-1" })}
+        >
+          Catalog
+          <ArrowUpRight className="size-3.5" />
+        </Link>
       </CardHeader>
-      <CardContent className="space-y-5">
-        <div className="flex items-center justify-between rounded-xl bg-amber-50/80 p-4 dark:bg-amber-950/30">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-amber-100 p-2 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300">
-              <PackageCheck className="size-4" />
-            </div>
-            <div>
-              <p className="text-sm font-medium">Low stock</p>
-              <p className="text-xs text-muted-foreground">
-                1–{products.summary.lowStockThreshold} units remaining
-              </p>
-            </div>
+      <CardContent className="flex flex-1 flex-col gap-5 px-5 py-5 sm:px-6">
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-xs font-medium text-muted-foreground">Products needing attention</p>
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
+              {healthyProducts} healthy
+            </span>
           </div>
-          <span className="text-2xl font-semibold">
-            {products.summary.lowStockProducts}
-          </span>
-        </div>
-        <div className="flex items-center justify-between rounded-xl bg-rose-50/80 p-4 dark:bg-rose-950/30">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-rose-100 p-2 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">
-              <PackageX className="size-4" />
-            </div>
-            <div>
-              <p className="text-sm font-medium">Out of stock</p>
-              <p className="text-xs text-muted-foreground">
-                Restock to resume sales
-              </p>
-            </div>
+          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{alerts.toLocaleString()}</p>
+          <div
+            className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-muted"
+            role="img"
+            aria-label={`${healthyProducts} healthy, ${lowStockProducts} low stock, ${outOfStockProducts} out of stock`}
+          >
+            <div className="bg-emerald-500 transition-[width]" style={{ width: `${healthyPct}%` }} />
+            <div className="bg-amber-500 transition-[width]" style={{ width: `${lowPct}%` }} />
+            <div className="bg-rose-500 transition-[width]" style={{ width: `${outPct}%` }} />
           </div>
-          <span className="text-2xl font-semibold">
-            {products.summary.outOfStockProducts}
-          </span>
         </div>
-        <div className="flex items-center justify-between border-t pt-4 text-sm">
-          <span className="flex items-center gap-2 text-muted-foreground">
-            <Boxes className="size-4" />
-            Active products
-          </span>
-          <span className="font-semibold">
-            {products.summary.activeProducts} / {products.summary.totalProducts}
-          </span>
+        <div className="space-y-3">
+          {[
+            {
+              label: "Low stock",
+              detail: `1–${lowStockThreshold} units`,
+              count: lowStockProducts,
+              icon: PackageMinus,
+              tone: "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+            },
+            {
+              label: "Out of stock",
+              detail: "0 units remaining",
+              count: outOfStockProducts,
+              icon: PackageX,
+              tone: "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+            },
+          ].map((item) => (
+            <Link
+              key={item.label}
+              to="/products"
+              className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-muted/40"
+            >
+              <span className={`rounded-lg p-2 ${item.tone}`}>
+                <item.icon className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{item.label}</p>
+                <p className="text-xs text-muted-foreground">{item.detail}</p>
+              </div>
+              <span className="text-lg font-bold tabular-nums">{item.count}</span>
+            </Link>
+          ))}
         </div>
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Pending orders</span>
-          <span className="font-semibold">{overview.pendingOrders}</span>
+        <div className="mt-auto space-y-3 border-t border-border pt-4 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-2 text-muted-foreground">
+              <Boxes className="size-4" /> Active products
+            </span>
+            <span className="font-semibold tabular-nums">
+              {activeProducts} / {totalProducts}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <Link to="/order?status=PENDING" className="text-muted-foreground hover:text-foreground hover:underline">
+              Pending orders
+            </Link>
+            <span className="font-semibold tabular-nums">{overview.pendingOrders}</span>
+          </div>
         </div>
       </CardContent>
     </Card>

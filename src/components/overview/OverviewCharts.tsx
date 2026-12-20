@@ -34,9 +34,9 @@ function RecentOrderStatusChart({
   })
 
   return (
-    <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
+    <Card className="rounded-2xl border border-border shadow-sm shadow-slate-950/5 ring-0">
       <CardHeader className="gap-1.5 pb-2">
-        <CardTitle className="text-[15px]">Orders by status</CardTitle>
+        <CardTitle className="text-base font-semibold">Orders by status</CardTitle>
         <p className="text-sm text-muted-foreground">
           Orders by status for the selected date range.
         </p>
@@ -115,9 +115,9 @@ function ProductsByCategoryChart({
   )
 
   return (
-    <Card className="rounded-xl border-border/70 shadow-sm shadow-slate-950/[0.025]">
+    <Card className="rounded-2xl border border-border shadow-sm shadow-slate-950/5 ring-0">
       <CardHeader className="gap-1.5 pb-2">
-        <CardTitle className="text-[15px]">Products by category</CardTitle>
+        <CardTitle className="text-base font-semibold">Products by category</CardTitle>
         <p className="text-sm text-muted-foreground">
           Product distribution across {products.byCategory.length} categories.
         </p>

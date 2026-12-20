@@ -1,7 +1,10 @@
 import { useCallback, useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Sparkles } from "lucide-react"
 import { toast } from "sonner"
 
+import { PageHeader } from "@/components/common/PageHeader"
+import { Card, CardContent } from "@/components/ui/card"
 import { getNewCollectionColumns } from "@/components/home/new-collection/columns"
 import { DataTable } from "@/components/home/new-collection/data-table"
 import {
@@ -167,42 +170,40 @@ const NewCollection = () => {
   const isError = isSectionError || isSectionMissing || isCollectionError
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            New Collections
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage your New Collections
-          </p>
-        </div>
-      </div>
-      <div>
-        {isPending ? (
-          <div className="overflow-hidden rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Image</TableHead>
-                  <TableHead>Select</TableHead>
-                </TableRow>
-              </TableHeader>
+    <div className="w-full space-y-6">
+      <PageHeader
+        eyebrow="Content Management"
+        icon={Sparkles}
+        title="New Collections"
+        description="Select featured products to highlight in your storefront New Collection section."
+      />
+      <Card className="gap-0 overflow-hidden rounded-2xl border border-border py-0 shadow-sm shadow-slate-950/5 ring-0">
+        <CardContent className="p-5">
+          {isPending ? (
+            <div className="overflow-hidden rounded-xl border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Image</TableHead>
+                    <TableHead>Select</TableHead>
+                  </TableRow>
+                </TableHeader>
 
-              <TableBody>
-                <NewCollectionTableSkeleton rowCount={5} />
-              </TableBody>
-            </Table>
-          </div>
-        ) : isError ? (
-          <div className="rounded-md border p-6 text-center text-sm text-destructive">
-            Unable to load the home collection CMS section.
-          </div>
-        ) : (
-          <DataTable columns={columns} data={products} />
-        )}
-      </div>
+                <TableBody>
+                  <NewCollectionTableSkeleton rowCount={5} />
+                </TableBody>
+              </Table>
+            </div>
+          ) : isError ? (
+            <div className="rounded-xl border p-6 text-center text-sm text-destructive">
+              Unable to load the home collection CMS section.
+            </div>
+          ) : (
+            <DataTable columns={columns} data={products} />
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

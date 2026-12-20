@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { Link, useSearchParams } from "react-router-dom"
 
-import { UserPlus, Shield } from "lucide-react"
+import { UserPlus, Shield, Users as UsersIcon } from "lucide-react"
+import { PageHeader } from "@/components/common/PageHeader"
 
 import { toast } from "sonner"
 
@@ -362,37 +363,31 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-6">
-      {/* HEADER */}
+      <PageHeader
+        eyebrow="Administration"
+        icon={UsersIcon}
+        title="User Management"
+        description="Manage staff and customer accounts, status, and assigned roles."
+        actions={
+          <>
+            {canManageRoles && (
+              <Link to="/roles">
+                <Button variant="outline">
+                  <Shield className="mr-1.5 size-4" />
+                  Manage Roles
+                </Button>
+              </Link>
+            )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            User Management
-          </h1>
-
-          <p className="text-sm text-muted-foreground">
-            Manage users, roles, and access permissions.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {canManageRoles && (
-            <Link to="/roles">
-              <Button variant="outline">
-                <Shield className="mr-2 size-4" />
-                Manage Roles
+            {canCreateUser && (
+              <Button onClick={() => setCreateOpen(true)}>
+                <UserPlus className="mr-1.5 size-4" />
+                Add User
               </Button>
-            </Link>
-          )}
-
-          {canCreateUser && (
-            <Button onClick={() => setCreateOpen(true)}>
-              <UserPlus className="mr-2 size-4" />
-              Add User
-            </Button>
-          )}
-        </div>
-      </div>
+            )}
+          </>
+        }
+      />
 
       {/* SUMMARY */}
 
@@ -456,6 +451,9 @@ export default function UsersPage() {
         open={viewOpen}
         onOpenChange={setViewOpen}
         roles={roles}
+        currentUserId={currentUserId}
+        onAssignRole={handleOpenAssignDialog}
+        onUpdateStatus={handleUpdateUserStatus}
       />
 
       {/* ASSIGN ROLE */}

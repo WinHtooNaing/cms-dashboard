@@ -1,5 +1,6 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { ArrowUpDown } from "lucide-react"
+import { Link } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -21,34 +22,37 @@ export type OrderTableRow = {
 
 const columnHelper = createColumnHelper<OrderTableFeatures, OrderTableRow>()
 
-const formatPrice = (price: number) => `${price.toLocaleString("en-US")}`
+const formatPrice = (price: number) => `${price.toLocaleString("en-US")} Ks`
 
 const getStatusColor = (status: OrderStatus) => {
   switch (status) {
     case "PENDING":
-      return "bg-yellow-500 text-white"
+      return "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300"
     case "CONFIRMED":
-      return "bg-blue-500 text-white"
+      return "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300"
     case "PROCESSING":
-      return "bg-purple-500 text-white"
+      return "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900 dark:bg-orange-950/50 dark:text-orange-300"
     case "SHIPPED":
-      return "bg-indigo-500 text-white"
+      return "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/50 dark:text-sky-300"
     case "DELIVERED":
-      return "bg-green-500 text-white"
+      return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300"
     case "CANCELLED":
-      return "bg-red-500 text-white"
+      return "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300"
     default:
-      return "bg-gray-500 text-white"
+      return "border-border bg-muted text-muted-foreground"
   }
 }
 
 export const columns = columnHelper.columns([
   columnHelper.accessor("orderNumber", {
-    header: "Order ID",
+    header: "Order #",
     cell: ({ row }) => (
-      <span className="font-medium">
-        {row.original.orderNumber.slice(0, 7)}
-      </span>
+      <Link
+        to={`/order/${row.original.id}`}
+        className="font-semibold text-primary hover:underline"
+      >
+        {row.original.orderNumber.slice(0, 10)}
+      </Link>
     ),
   }),
   columnHelper.accessor(
@@ -58,15 +62,18 @@ export const columns = columnHelper.columns([
       header: "Customer",
       filterFn: "includesString",
       cell: ({ row }) => (
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           <p className="font-medium">{row.original.shippingName}</p>
+          <p className="text-[11px] text-muted-foreground uppercase">
+            {row.original.paymentMethod} · {row.original.paymentStatus.toLowerCase().replaceAll("_", " ")}
+          </p>
         </div>
       ),
     }
   ),
   columnHelper.accessor("itemCount", {
     header: "Products",
-    cell: ({ row }) => <span>{row.original.itemCount} items</span>,
+    cell: ({ row }) => <span className="tabular-nums">{row.original.itemCount} items</span>,
   }),
   columnHelper.accessor("createdAt", {
     header: ({ column }) => (
@@ -79,7 +86,7 @@ export const columns = columnHelper.columns([
       </Button>
     ),
     cell: ({ row }) => (
-      <span>{new Date(row.original.createdAt).toLocaleDateString()}</span>
+      <span className="text-muted-foreground">{new Date(row.original.createdAt).toLocaleDateString()}</span>
     ),
   }),
   columnHelper.accessor("totalAmount", {
@@ -93,7 +100,7 @@ export const columns = columnHelper.columns([
       </Button>
     ),
     cell: ({ row }) => (
-      <span className="font-semibold">
+      <span className="font-semibold tabular-nums">
         {formatPrice(row.original.totalAmount)}
       </span>
     ),
@@ -101,8 +108,8 @@ export const columns = columnHelper.columns([
   columnHelper.accessor("status", {
     header: "Status",
     cell: ({ row }) => (
-      <Badge variant="outline" className={getStatusColor(row.original.status)}>
-        {row.original.status}
+      <Badge variant="outline" className={`font-medium capitalize ${getStatusColor(row.original.status)}`}>
+        {row.original.status.toLowerCase()}
       </Badge>
     ),
   }),

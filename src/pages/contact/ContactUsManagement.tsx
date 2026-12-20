@@ -1,5 +1,6 @@
-import { Clock3, Mail, MapPin, Pencil, Phone } from "lucide-react"
+import { Clock3, Contact, Mail, MapPin, Pencil, Phone } from "lucide-react"
 import { useState } from "react"
+import { PageHeader } from "@/components/common/PageHeader"
 
 import { formatBusinessHours } from "@/util/formatBusinessHours"
 import { type ContactUsValues } from "@/schemas/contactUsSchema"
@@ -42,7 +43,7 @@ const ContactUsManagement = () => {
   if (isError) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Contact Us Management</h1>
+        <h1 className="text-3xl font-bold tracking-[-0.04em]">Contact Us Management</h1>
 
         <p className="text-sm text-destructive">
           {error instanceof Error
@@ -56,7 +57,7 @@ const ContactUsManagement = () => {
   if (!section || !contact) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold">Contact Us Management</h1>
+        <h1 className="text-3xl font-bold tracking-[-0.04em]">Contact Us Management</h1>
 
         <p className="text-sm text-muted-foreground">
           Contact Us content is not available. Please check whether the Contact
@@ -95,17 +96,12 @@ const ContactUsManagement = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Contact Us Management
-          </h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage the Get in Touch section displayed on your Contact Us page.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Content Management"
+        icon={Contact}
+        title="Contact Us Management"
+        description="Manage the Get in Touch section displayed on your Contact Us page."
+      />
 
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">

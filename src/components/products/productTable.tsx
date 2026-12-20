@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 
 import {
   Plus,
@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
   RotateCcw,
   ChevronDown,
+  Package,
   X,
 } from "lucide-react"
 
@@ -28,14 +29,23 @@ import { getProducts } from "@/service/product.service"
 
 import type { Product } from "@/types/product"
 
+import { PageHeader } from "@/components/common/PageHeader"
 import ProductTableSkeleton from "@/components/skeletons/ProductTableSkeleton"
 import ProductDialog from "@/components/products/ProductDialog"
 
 import { columns } from "./columns"
 
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Dialog } from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 import {
   DropdownMenu,
@@ -90,6 +100,7 @@ function getFilterOptions(response: unknown): FilterOption[] {
 }
 
 export default function ProductTable() {
+  const navigate = useNavigate()
   // Dialog states
   const [open, setOpen] = useState(false)
   const [dialogMode, setDialogMode] = useState<"create" | "update">("create")
@@ -397,28 +408,24 @@ export default function ProductTable() {
   // --------------------------------------------------
 
   return (
-    <div className="w-full min-w-0 space-y-4">
-      {/* PRODUCT TOOLBAR */}
-      <div className="space-y-4">
-        {/* PRODUCT HEADER */}
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight">Products</h2>
-            <p className="text-sm text-muted-foreground">
-              Manage your product catalog and inventory.
-            </p>
-          </div>
-
+    <div className="w-full min-w-0 space-y-6">
+      <PageHeader
+        eyebrow="E-commerce"
+        icon={Package}
+        title="Products"
+        description="Manage your product catalog, pricing, discounts, and live stock levels."
+        actions={
           <Button onClick={handleCreate}>
-            <Plus className="mr-2 size-4" />
+            <Plus className="mr-1.5 size-4" />
             Add Product
           </Button>
-        </div>
+        }
+      />
 
-        {/* PRODUCT TOOLBAR */}
-        <div className="space-y-3">
+      <Card className="gap-0 overflow-hidden rounded-2xl border border-border py-0 shadow-sm shadow-slate-950/5 ring-0">
+        <CardContent className="space-y-4 p-5">
           {/* MAIN TOOLBAR */}
-          <div className="flex flex-col gap-2 rounded-lg border bg-card p-2 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/20 p-2 sm:flex-row sm:items-center">
             {/* SEARCH */}
             <div className="relative min-w-0 flex-1">
               <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -427,13 +434,14 @@ export default function ProductTable() {
                 placeholder="Search by product name..."
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                className="h-10 border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0"
+                className="h-9 border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0"
               />
 
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
+                  aria-label="Clear product search"
                   className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="size-4" />
@@ -441,7 +449,7 @@ export default function ProductTable() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 sm:border-l sm:pl-2">
+            <div className="flex flex-wrap items-center gap-2 sm:border-l sm:border-border sm:pl-2">
               {/* FILTER BUTTON */}
               <Button
                 variant={
@@ -449,45 +457,50 @@ export default function ProductTable() {
                 }
                 size="sm"
                 onClick={() => setFiltersOpen((prev) => !prev)}
+                className="h-9"
               >
-                <SlidersHorizontal className="mr-2 size-4" />
+                <SlidersHorizontal className="mr-1.5 size-4" />
                 Filters
                 {activeFilterCount > 0 && (
-                  <span className="ml-1 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+                  <span className="ml-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
                     {activeFilterCount}
                   </span>
                 )}
               </Button>
 
               {/* SORTING */}
-              <select
+              <Select
                 value={`${sortBy || "createdAt"}-${sortOrder}`}
-                onChange={(event) => {
-                  const [field, direction] = event.target.value.split("-")
-
+                onValueChange={(value) => {
+                  if (!value) return
+                  const [field, direction] = value.split("-")
                   updateParams({
                     sortBy: field,
                     sortOrder: direction,
                     page: "1",
                   })
                 }}
-                className="h-9 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
               >
-                <option value="createdAt-desc">Newest first</option>
-                <option value="createdAt-asc">Oldest first</option>
-                <option value="name-asc">Name: A to Z</option>
-                <option value="name-desc">Name: Z to A</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-              </select>
+                <SelectTrigger className="h-9 w-44 bg-card text-xs">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="createdAt-desc">Newest first</SelectItem>
+                  <SelectItem value="createdAt-asc">Oldest first</SelectItem>
+                  <SelectItem value="name-asc">Name: A to Z</SelectItem>
+                  <SelectItem value="name-desc">Name: Z to A</SelectItem>
+                  <SelectItem value="price-asc">Price: Low to High</SelectItem>
+                  <SelectItem value="price-desc">Price: High to Low</SelectItem>
+                </SelectContent>
+              </Select>
 
               {/* COLUMN VISIBILITY */}
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  render={<Button variant="outline" size="sm" />}
+                  render={<Button variant="outline" size="sm" className="h-9" />}
                 >
                   Columns
-                  <ChevronDown className="ml-2 size-3" />
+                  <ChevronDown className="ml-1.5 size-3.5" />
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end" className="w-44">
@@ -515,70 +528,91 @@ export default function ProductTable() {
 
           {/* EXPANDABLE FILTER PANEL */}
           {filtersOpen && (
-            <div className="rounded-lg border bg-card p-4">
+            <div className="rounded-xl border border-border bg-muted/20 p-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 {/* CATEGORY */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Category</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    Category
+                  </label>
 
-                  <select
-                    value={categoryId}
-                    onChange={(event) =>
-                      updateFilter("categoryId", event.target.value)
-                    }
-                    className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                  <Select
+                    value={categoryId || "ALL"}
+                    onValueChange={(value) => {
+                      if (value === null) return
+                      updateFilter("categoryId", value === "ALL" ? "" : value)
+                    }}
                   >
-                    <option value="">All Categories</option>
-
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="h-9 w-full bg-card">
+                      <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">All Categories</SelectItem>
+                      {categories.map((category) => (
+                        <SelectItem key={category.id} value={category.id}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* BRAND */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Brand</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    Brand
+                  </label>
 
-                  <select
-                    value={brandId}
-                    onChange={(event) =>
-                      updateFilter("brandId", event.target.value)
-                    }
-                    className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                  <Select
+                    value={brandId || "ALL"}
+                    onValueChange={(value) => {
+                      if (value === null) return
+                      updateFilter("brandId", value === "ALL" ? "" : value)
+                    }}
                   >
-                    <option value="">All Brands</option>
-
-                    {brands.map((brand) => (
-                      <option key={brand.id} value={brand.id}>
-                        {brand.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="h-9 w-full bg-card">
+                      <SelectValue placeholder="All Brands" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">All Brands</SelectItem>
+                      {brands.map((brand) => (
+                        <SelectItem key={brand.id} value={brand.id}>
+                          {brand.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* DISCOUNT */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Discount</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    Discount
+                  </label>
 
-                  <select
-                    value={hasDiscount}
-                    onChange={(event) =>
-                      updateFilter("hasDiscount", event.target.value)
-                    }
-                    className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                  <Select
+                    value={hasDiscount || "ALL"}
+                    onValueChange={(value) => {
+                      if (value === null) return
+                      updateFilter("hasDiscount", value === "ALL" ? "" : value)
+                    }}
                   >
-                    <option value="">All Products</option>
-                    <option value="true">Discounted</option>
-                    <option value="false">No Discount</option>
-                  </select>
+                    <SelectTrigger className="h-9 w-full bg-card">
+                      <SelectValue placeholder="All Products" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">All Products</SelectItem>
+                      <SelectItem value="true">Discounted</SelectItem>
+                      <SelectItem value="false">No Discount</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* MIN PRICE */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Minimum Price</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    Minimum Price
+                  </label>
 
                   <Input
                     type="number"
@@ -586,13 +620,15 @@ export default function ProductTable() {
                     placeholder="Minimum"
                     value={minPriceInput}
                     onChange={(event) => setMinPriceInput(event.target.value)}
-                    className="h-9"
+                    className="h-9 bg-card"
                   />
                 </div>
 
                 {/* MAX PRICE */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Maximum Price</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    Maximum Price
+                  </label>
 
                   <Input
                     type="number"
@@ -600,15 +636,15 @@ export default function ProductTable() {
                     placeholder="Maximum"
                     value={maxPriceInput}
                     onChange={(event) => setMaxPriceInput(event.target.value)}
-                    className="h-9"
+                    className="h-9 bg-card"
                   />
                 </div>
               </div>
 
               {/* FILTER ACTIONS */}
-              <div className="mt-4 flex items-center justify-between border-t pt-4">
+              <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
                 <Button variant="ghost" size="sm" onClick={resetFilters}>
-                  <RotateCcw className="mr-2 size-3.5" />
+                  <RotateCcw className="mr-1.5 size-3.5" />
                   Reset filters
                 </Button>
 
@@ -628,185 +664,244 @@ export default function ProductTable() {
 
           {/* ACTIVE FILTER SUMMARY */}
           {hasActiveFilters && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-muted-foreground">Active:</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-medium text-muted-foreground">Active:</span>
+
+              {searchValue && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("")
+                    updateFilter("search", "")
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 font-medium hover:bg-muted"
+                >
+                  Search: &ldquo;{searchValue}&rdquo;
+                  <X className="size-3 text-muted-foreground" />
+                </button>
+              )}
 
               {categoryId && (
-                <span className="rounded-md border bg-muted/50 px-2.5 py-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => updateFilter("categoryId", "")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 font-medium hover:bg-muted"
+                >
                   {categories.find((item) => item.id === categoryId)?.name ??
                     "Category"}
-                </span>
+                  <X className="size-3 text-muted-foreground" />
+                </button>
               )}
 
               {brandId && (
-                <span className="rounded-md border bg-muted/50 px-2.5 py-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => updateFilter("brandId", "")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 font-medium hover:bg-muted"
+                >
                   {brands.find((item) => item.id === brandId)?.name ?? "Brand"}
-                </span>
+                  <X className="size-3 text-muted-foreground" />
+                </button>
               )}
 
               {hasDiscount && (
-                <span className="rounded-md border bg-muted/50 px-2.5 py-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => updateFilter("hasDiscount", "")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 font-medium hover:bg-muted"
+                >
                   {hasDiscount === "true" ? "Discounted" : "No Discount"}
-                </span>
+                  <X className="size-3 text-muted-foreground" />
+                </button>
               )}
 
               {(minPrice || maxPrice) && (
-                <span className="rounded-md border bg-muted/50 px-2.5 py-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinPriceInput("")
+                    setMaxPriceInput("")
+                    updateParams({ minPrice: undefined, maxPrice: undefined, page: "1" })
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 font-medium hover:bg-muted"
+                >
                   Price: {minPrice || "0"} – {maxPrice || "Any"}
-                </span>
+                  <X className="size-3 text-muted-foreground" />
+                </button>
               )}
 
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                className="ml-1 font-medium text-primary underline-offset-4 hover:underline"
               >
                 Clear all
               </button>
             </div>
           )}
-        </div>
-      </div>
 
-      {/* TABLE */}
-      <div className="w-full max-w-full min-w-0 overflow-hidden rounded-md border">
-        <div className="w-full overflow-x-auto">
-          <Table className="min-w-300">
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder ? null : (
-                        <table.FlexRender header={header} />
-                      )}
-                    </TableHead>
+          {/* TABLE */}
+          <div className="w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-border">
+            <div className="w-full overflow-x-auto">
+              <Table className="min-w-300">
+                <TableHeader>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header) => (
+                        <TableHead key={header.id}>
+                          {header.isPlaceholder ? null : (
+                            <table.FlexRender header={header} />
+                          )}
+                        </TableHead>
+                      ))}
+                    </TableRow>
                   ))}
-                </TableRow>
-              ))}
-            </TableHeader>
+                </TableHeader>
 
-            <TableBody>
-              {isPending ? (
-                <ProductTableSkeleton rowCount={limit} />
-              ) : isError ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={table.getVisibleLeafColumns().length}
-                    className="h-32 text-center"
-                  >
-                    <div className="space-y-1">
-                      <p className="font-medium text-destructive">
-                        Failed to load products
-                      </p>
+                <TableBody>
+                  {isPending ? (
+                    <ProductTableSkeleton rowCount={limit} />
+                  ) : isError ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={table.getVisibleLeafColumns().length}
+                        className="h-32 text-center"
+                      >
+                        <div className="space-y-1">
+                          <p className="font-medium text-destructive">
+                            Failed to load products
+                          </p>
 
-                      <p className="text-sm text-muted-foreground">
-                        {error instanceof Error
-                          ? error.message
-                          : "Something went wrong."}
-                      </p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : products.length > 0 ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        <table.FlexRender cell={cell} />
+                          <p className="text-sm text-muted-foreground">
+                            {error instanceof Error
+                              ? error.message
+                              : "Something went wrong."}
+                          </p>
+                        </div>
                       </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={table.getVisibleLeafColumns().length}
-                    className="h-32 text-center"
-                  >
-                    <div className="space-y-1">
-                      <p className="font-medium">No products found</p>
+                    </TableRow>
+                  ) : products.length > 0 ? (
+                    table.getRowModel().rows.map((row) => (
+                      <TableRow
+                        key={row.id}
+                        className="cursor-pointer"
+                        tabIndex={0}
+                        role="link"
+                        aria-label={`View product ${row.original.name}`}
+                        onClick={(event) => {
+                          if ((event.target as HTMLElement).closest("button,a,[role='menuitem']")) return
+                          navigate(`/products/${row.original.id}`)
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault()
+                            navigate(`/products/${row.original.id}`)
+                          }
+                        }}
+                      >
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id}>
+                            <table.FlexRender cell={cell} />
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={table.getVisibleLeafColumns().length}
+                        className="h-32 text-center"
+                      >
+                        <div className="space-y-1">
+                          <p className="font-medium">No products found</p>
 
-                      <p className="text-sm text-muted-foreground">
-                        Try changing your search or filters.
-                      </p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-
-        {/* PAGINATION */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t px-4 py-4">
-          {/* RESULTS */}
-          <div className="text-sm text-muted-foreground">
-            Showing {startItem}–{endItem} of {total} products
-            {isFetching && <span className="ml-2">Updating...</span>}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {/* PAGE SIZE */}
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">
-                Rows per page
-              </span>
-
-              <select
-                value={limit}
-                onChange={(event) =>
-                  updateParams({
-                    limit: event.target.value,
-                    page: "1",
-                  })
-                }
-                className="h-8 rounded-md border bg-background px-2 text-sm"
-              >
-                {PAGE_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
+                          <p className="text-sm text-muted-foreground">
+                            Try changing your search or filters.
+                          </p>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
             </div>
 
-            {/* PAGE NUMBER */}
-            <span className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </span>
+            {/* PAGINATION */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border bg-muted/20 px-4 py-3.5">
+              {/* RESULTS */}
+              <div className="text-sm text-muted-foreground tabular-nums">
+                Showing {startItem}–{endItem} of {total} products
+                {isFetching && <span className="ml-2 text-primary">Updating...</span>}
+              </div>
 
-            {/* PREVIOUS */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(page - 1)}
-              disabled={page <= 1 || isFetching}
-            >
-              Previous
-            </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                {/* PAGE SIZE */}
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    Rows per page
+                  </span>
 
-            {/* NEXT */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(page + 1)}
-              disabled={page >= totalPages || isFetching}
-            >
-              Next
-            </Button>
+                  <Select
+                    value={String(limit)}
+                    onValueChange={(value) => {
+                      if (!value) return
+                      updateParams({
+                        limit: value,
+                        page: "1",
+                      })
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-20 bg-card text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PAGE_SIZES.map((size) => (
+                        <SelectItem key={size} value={String(size)}>
+                          {size}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* PAGE NUMBER */}
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  Page {currentPage} of {totalPages}
+                </span>
+
+                {/* PREVIOUS */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(page - 1)}
+                  disabled={page <= 1 || isFetching}
+                >
+                  Previous
+                </Button>
+
+                {/* NEXT */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(page + 1)}
+                  disabled={page >= totalPages || isFetching}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* PRODUCT DIALOG */}
-        <Dialog open={open} onOpenChange={setOpen}>
-          <ProductDialog
-            mode={dialogMode}
-            product={selectedProduct}
-            onClose={() => setOpen(false)}
-          />
-        </Dialog>
-      </div>
+      {/* PRODUCT DIALOG */}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <ProductDialog
+          mode={dialogMode}
+          product={selectedProduct}
+          onClose={() => setOpen(false)}
+        />
+      </Dialog>
     </div>
   )
 }

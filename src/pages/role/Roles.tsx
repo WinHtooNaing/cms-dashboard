@@ -57,6 +57,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
+import { PageHeader } from "@/components/common/PageHeader"
 import { Separator } from "@/components/ui/separator"
 import { getApiErrorMessage } from "@/lib/api-error"
 import RolesPageSkeleton from "@/components/skeletons/RolesPageSkeleton"
@@ -333,22 +334,18 @@ export default function RolesPage() {
   }
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Roles & Permissions
-          </h1>
-
-          <p className="text-sm text-muted-foreground">
-            Manage user roles and control system access.
-          </p>
-        </div>
-
-        <Button onClick={handleOpenCreateDialog}>
-          <Plus className="mr-2 size-4" />
-          Create Role
-        </Button>
-      </div>
+      <PageHeader
+        eyebrow="Administration"
+        icon={ShieldCheck}
+        title="Roles & Permissions"
+        description="Manage user roles and configure fine-grained system access."
+        actions={
+          <Button onClick={handleOpenCreateDialog}>
+            <Plus className="mr-1.5 size-4" />
+            Create Role
+          </Button>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
@@ -418,7 +415,23 @@ export default function RolesPage() {
                 {filteredRoles.length > 0 ? (
                   filteredRoles.map((role) => {
                     return (
-                      <TableRow key={role.id}>
+                      <TableRow
+                        key={role.id}
+                        className="cursor-pointer"
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`Edit role ${role.name}`}
+                        onClick={(event) => {
+                          if ((event.target as HTMLElement).closest("button,[role='menuitem']")) return
+                          handleOpenEditDialog(role)
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault()
+                            handleOpenEditDialog(role)
+                          }
+                        }}
+                      >
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <div className="rounded-md bg-primary/10 p-2 text-primary">
@@ -751,7 +764,7 @@ function SummaryCard({
         <div>
           <p className="text-sm text-muted-foreground">{title}</p>
 
-          <p className="mt-2 text-2xl font-bold">{value}</p>
+          <p className="mt-2 text-3xl font-bold tracking-[-0.04em]">{value}</p>
         </div>
 
         <div className="rounded-lg bg-primary/10 p-3 text-primary">{icon}</div>

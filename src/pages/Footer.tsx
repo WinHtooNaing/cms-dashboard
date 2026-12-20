@@ -94,6 +94,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { PageHeader } from "@/components/common/PageHeader"
 import { getApiErrorMessage } from "@/lib/api-error"
 import FooterManagementSkeleton from "@/components/footer/FooterManagementSkeleton"
 type SupportDestinationType = "internal" | "external"
@@ -414,18 +415,12 @@ const FooterManagement = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Footer Management
-        </h1>
-
-        <p className="mt-1 text-sm text-muted-foreground">
-          Manage your website footer description, support links, and social
-          media profiles.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Content Management"
+        icon={Globe}
+        title="Footer Management"
+        description="Manage your website footer description, support links, and social media profiles."
+      />
 
       {/* Summary Cards */}
 
@@ -707,7 +702,7 @@ const SummaryCard = ({
         <div className="space-y-1">
           <p className="text-sm font-medium text-muted-foreground">{title}</p>
 
-          <p className="text-2xl font-bold">{value}</p>
+          <p className="text-3xl font-bold tracking-[-0.04em]">{value}</p>
 
           <p className="text-xs text-muted-foreground">{description}</p>
         </div>
