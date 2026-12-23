@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
@@ -14,19 +14,20 @@ interface RecentOrdersTableProps {
 }
 
 export function RecentOrdersTable({ data }: RecentOrdersTableProps) {
+  const navigate = useNavigate()
   return (
-    <Card className="min-w-0 rounded-xl border-border/70 shadow-sm shadow-slate-950/2.5">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+    <Card className="min-w-0 gap-0 rounded-2xl border border-border py-0 shadow-sm shadow-slate-950/5 ring-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b border-border/70 px-5 py-5 sm:px-6">
         <div>
-          <CardTitle className="text-[15px]">Recent orders</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Latest activity from your store.
+          <CardTitle className="text-base font-semibold">Recent orders</CardTitle>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Latest activity from your store. Click an order ID to inspect or update fulfillment.
           </p>
         </div>
         <Link
           to="/order"
           className={buttonVariants({
-            variant: "ghost",
+            variant: "outline",
             size: "sm",
             className: "shrink-0 gap-1",
           })}
@@ -39,7 +40,7 @@ export function RecentOrdersTable({ data }: RecentOrdersTableProps) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-185 text-left text-sm">
             <thead>
-              <tr className="border-y bg-muted/30 text-xs text-muted-foreground">
+              <tr className="border-b bg-muted/40 text-xs text-muted-foreground">
                 <th className="px-6 py-3 font-medium">Order</th>
                 <th className="px-4 py-3 font-medium">Customer</th>
                 <th className="px-4 py-3 font-medium">Status</th>
@@ -63,10 +64,28 @@ export function RecentOrdersTable({ data }: RecentOrdersTableProps) {
                 return (
                   <tr
                     key={order.id}
-                    className="border-b last:border-0 hover:bg-muted/20"
+                    className="border-b last:border-0 hover:bg-muted/25 cursor-pointer"
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`View order ${order.orderNumber}`}
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest("a,button")) return
+                      navigate(`/order/${order.id}`)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault()
+                        navigate(`/order/${order.id}`)
+                      }
+                    }}
                   >
                     <td className="px-6 py-3.5 font-medium whitespace-nowrap">
-                      {order.orderNumber}
+                      <Link
+                        to={`/order/${order.id}`}
+                        className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                      >
+                        {order.orderNumber}
+                      </Link>
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
@@ -79,25 +98,36 @@ export function RecentOrdersTable({ data }: RecentOrdersTableProps) {
                     <td className="px-4 py-3.5">
                       <Badge
                         variant="outline"
-                        className={`font-medium whitespace-nowrap ${statusStyles[order.status]}`}
+                        className={`font-medium capitalize whitespace-nowrap ${statusStyles[order.status]}`}
                       >
                         {order.status.toLowerCase()}
                       </Badge>
                     </td>
                     <td className="px-4 py-3.5">
                       <span
-                        className={
+                        className={`inline-flex items-center gap-1.5 text-xs font-medium capitalize ${
                           order.paymentStatus === "PAID"
                             ? "text-emerald-700 dark:text-emerald-400"
-                            : order.paymentStatus === "PENDING"
+                            : order.paymentStatus === "PENDING" ||
+                                order.paymentStatus === "UNDER_REVIEW"
                               ? "text-amber-700 dark:text-amber-400"
                               : "text-muted-foreground"
-                        }
+                        }`}
                       >
-                        {order.paymentStatus.toLowerCase()}
+                        <span
+                          className={`size-1.5 rounded-full ${
+                            order.paymentStatus === "PAID"
+                              ? "bg-emerald-500"
+                              : order.paymentStatus === "PENDING" ||
+                                  order.paymentStatus === "UNDER_REVIEW"
+                                ? "bg-amber-500"
+                                : "bg-muted-foreground"
+                          }`}
+                        />
+                        {order.paymentStatus.toLowerCase().replaceAll("_", " ")}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-right font-medium whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-right font-semibold whitespace-nowrap tabular-nums">
                       {formatDashboardAmount(order.totalAmount)} Ks
                     </td>
                     <td className="px-6 py-3.5 text-right text-xs whitespace-nowrap text-muted-foreground">

@@ -37,15 +37,15 @@ export function NavMain({
 }: NavMainProps) {
   const location = useLocation()
 
-  const { isMobile, setOpenMobile } = useSidebar()
+  const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar()
 
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel className="mb-2 px-3 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground/75 uppercase">
+    <SidebarGroup className={state === "collapsed" ? "px-0" : ""}>
+      <SidebarGroupLabel className="mt-2 mb-1 px-3 text-[10px] font-bold tracking-[0.13em] text-muted-foreground uppercase">
         {title}
       </SidebarGroupLabel>
 
-      <SidebarMenu>
+      <SidebarMenu className={state === "collapsed" ? "items-center" : ""}>
         {items.map((item) => {
           const itemKey = `${title}:${item.title}`
           const matchingRoutes = (item.items ?? [])
@@ -64,7 +64,9 @@ export function NavMain({
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
                   tooltip={item.title}
-                  className="h-10 rounded-lg px-3 text-[13px] font-medium transition-colors"
+                  className={`h-10 gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors ${
+                    state === "collapsed" ? "justify-center px-0" : ""
+                  }`}
                   isActive={isActive}
                   render={
                     <NavLink
@@ -78,7 +80,9 @@ export function NavMain({
                   }
                 >
                   {item.icon && <item.icon className="size-4" />}
-                  <span>{item.title}</span>
+                  <span className={state === "collapsed" ? "hidden" : ""}>
+                    {item.title}
+                  </span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )
@@ -88,7 +92,10 @@ export function NavMain({
             <Collapsible
               key={item.title}
               open={openItem === itemKey}
-              onOpenChange={(open) => onOpenItemChange(open ? itemKey : null)}
+              onOpenChange={(open) => {
+                if (open && state === "collapsed" && !isMobile) toggleSidebar()
+                onOpenItemChange(open ? itemKey : null)
+              }}
               className="group/collapsible"
             >
               <SidebarMenuItem>
@@ -96,17 +103,25 @@ export function NavMain({
                   render={
                     <SidebarMenuButton
                       tooltip={item.title}
-                      className="h-10 rounded-lg px-3 text-[13px] font-medium transition-colors"
+                      className={`h-10 gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors ${
+                        state === "collapsed" ? "justify-center px-0" : ""
+                      }`}
                       isActive={isActive}
                     />
                   }
                 >
                   {item.icon && <item.icon className="size-4" />}
 
-                  <span>{item.title}</span>
+                  <span className={state === "collapsed" ? "hidden" : ""}>
+                    {item.title}
+                  </span>
 
                   {item.items && item.items.length > 1 && (
-                    <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                    <ChevronRight
+                      className={`ml-auto size-4 transition-transform duration-200 group-data-open/collapsible:rotate-90 ${
+                        state === "collapsed" ? "hidden" : ""
+                      }`}
+                    />
                   )}
                 </CollapsibleTrigger>
 

@@ -34,8 +34,10 @@ import {
   PaginationLink,
 } from "@/components/ui/pagination"
 
-import { Pencil, Plus, Trash2 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { PageHeader } from "@/components/common/PageHeader"
+import { Input } from "@/components/ui/input"
+import { FolderTree, Pencil, Plus, Search, Trash2, X } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import axios from "axios"
 
@@ -56,16 +58,23 @@ const CategoryPage = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
 
   const [currentPage, setCurrentPage] = useState(1)
+  const [search, setSearch] = useState("")
 
   const itemsPerPage = 8
 
-  const totalPages = Math.ceil(categories.length / itemsPerPage)
+  const filteredCategories = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return categories
+    return categories.filter((c) => c.name.toLowerCase().includes(q))
+  }, [categories, search])
+
+  const totalPages = Math.ceil(filteredCategories.length / itemsPerPage)
 
   const startIndex = (currentPage - 1) * itemsPerPage
 
   const endIndex = startIndex + itemsPerPage
 
-  const currentCategories = categories.slice(startIndex, endIndex)
+  const currentCategories = filteredCategories.slice(startIndex, endIndex)
   async function handleUpdateCategory(formData: FormData) {
     if (!selectedUpdateCategory) return
 
@@ -155,15 +164,13 @@ const CategoryPage = () => {
     await fetchCategories()
   }
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Categories</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage your catalog and choose
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className="w-full space-y-6">
+      <PageHeader
+        eyebrow="E-commerce"
+        icon={FolderTree}
+        title="Categories"
+        description="Organize your catalog into clear, browsable storefront categories."
+        actions={
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger render={<Button />}>
               <Plus />
@@ -172,16 +179,43 @@ const CategoryPage = () => {
 
             <CategoryDialog mode="create" onSave={handleCreateCategory} />
           </Dialog>
-        </div>
-      </div>
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle>All categories</CardTitle>
-          <CardDescription>
-            {categories.length} categories in your catalog ·
-          </CardDescription>
+        }
+      />
+      <Card className="gap-0 overflow-hidden rounded-2xl border border-border py-0 shadow-sm shadow-slate-950/5 ring-0">
+        <CardHeader className="flex flex-col gap-3 border-b py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>All categories</CardTitle>
+            <CardDescription>
+              {filteredCategories.length} of {categories.length} categories in your catalog
+            </CardDescription>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Filter categories..."
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setCurrentPage(1)
+              }}
+              className="h-9 pr-9 pl-9"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("")
+                  setCurrentPage(1)
+                }}
+                aria-label="Clear category search"
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
         </CardHeader>
-        <CardContent className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <CardContent className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {isLoading && <CategorySkeleton />}
           {!isLoading && error && (
             <div className="col-span-full flex flex-col items-center gap-3 py-12">
@@ -193,15 +227,15 @@ const CategoryPage = () => {
             </div>
           )}
 
-          {!isLoading && !error && categories.length === 0 && (
-            <div className="col-span-full py-12 text-center text-muted-foreground">
-              No categories found.
+          {!isLoading && !error && filteredCategories.length === 0 && (
+            <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
+              {search ? "No categories match your search." : "No categories found."}
             </div>
           )}
 
           {!isLoading &&
             currentCategories.map((category) => (
-              <Card key={category.id} className="overflow-hidden py-0">
+              <Card key={category.id} className="overflow-hidden rounded-xl py-0 transition-all hover:border-primary/30 hover:shadow-md">
                 {category.imageUrl ? (
                   <img
                     src={category.imageUrl}

@@ -1,4 +1,5 @@
-import { FileImage, ImageIcon, LoaderCircle } from "lucide-react"
+import { FileImage, ImageIcon, LayoutTemplate, LoaderCircle } from "lucide-react"
+import { PageHeader } from "@/components/common/PageHeader"
 
 import { useEffect, useRef, useState } from "react"
 
@@ -207,24 +208,19 @@ const Header = () => {
   const { ref: registeredRef, ...fileInputProps } = register("logoFile")
 
   return (
-    <div className="min-h-screen space-y-8 bg-background text-foreground">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Header Management
-          </h1>
-
-          <p className="text-sm text-muted-foreground">
-            Preview and update your website logo.
-          </p>
-        </div>
-
-        <div className="flex w-fit items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm">
-          <span className="h-2 w-2 rounded-full bg-primary" />
-          <span className="text-muted-foreground">Logo Settings</span>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Content Management"
+        icon={LayoutTemplate}
+        title="Header Management"
+        description="Preview, crop, and update the primary logo displayed in your storefront header."
+        actions={
+          <div className="flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground">
+            <span className="size-2 rounded-full bg-primary" />
+            <span>900 × 300px recommended</span>
+          </div>
+        }
+      />
 
       {/* Error State */}
       {isError && (
@@ -285,11 +281,11 @@ const Header = () => {
             />
 
             {/* Choose Image Button */}
-            <Button
+            <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading || isLoading}
-              className="group relative flex min-h-52 w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-muted/20 p-6 transition-colors hover:border-primary hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-70"
+              className="group relative flex min-h-52 w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-border bg-muted/20 p-6 text-foreground transition-colors hover:border-primary hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-70"
               aria-label="Choose a website logo"
             >
               <div className="absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[18px_18px] opacity-60" />
@@ -323,7 +319,7 @@ const Header = () => {
                   </p>
                 </div>
               </div>
-            </Button>
+            </button>
 
             {/* Validation Error */}
             {errors.logoFile && (

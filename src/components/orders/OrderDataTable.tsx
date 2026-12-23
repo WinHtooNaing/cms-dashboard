@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Search, X } from "lucide-react"
-import { useSearchParams } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { getOrders } from "@/service/order.service"
 import type { OrderStatus } from "@/types/order"
 import { columns, type OrderTableRow } from "./column"
@@ -52,11 +52,17 @@ const parseQueryInt = (
 }
 
 const OrderDataTable = () => {
+  const navigate = useNavigate()
   const [search, setSearch] = useState("")
   const [searchParams, setSearchParams] = useSearchParams()
   const page = parseQueryInt(searchParams.get("page"), 1, MAX_PAGE)
   const pageSize = parseQueryInt(searchParams.get("limit"), PAGE_SIZE, 100)
-  const [status, setStatus] = useState<OrderStatus | "ALL">("ALL")
+  const rawStatus = searchParams.get("status")
+  const status: OrderStatus | "ALL" = ORDER_STATUSES.includes(
+    rawStatus as OrderStatus
+  )
+    ? (rawStatus as OrderStatus)
+    : "ALL"
 
   const [sorting, setSorting] = useState<SortingState>([])
 
@@ -107,11 +113,20 @@ const OrderDataTable = () => {
   const firstOrder = totalOrders > 0 ? (currentPage - 1) * pageSize + 1 : 0
   const lastOrder = Math.min(currentPage * pageSize, totalOrders)
 
-  const updatePagination = (nextPage: number, nextPageSize = pageSize) => {
+  const updatePagination = (
+    nextPage: number,
+    nextPageSize = pageSize,
+    nextStatus: OrderStatus | "ALL" = status
+  ) => {
     setSearchParams((previousParams) => {
       const nextParams = new URLSearchParams(previousParams)
       nextParams.set("page", String(nextPage))
       nextParams.set("limit", String(nextPageSize))
+      if (nextStatus === "ALL") {
+        nextParams.delete("status")
+      } else {
+        nextParams.set("status", nextStatus)
+      }
       return nextParams
     })
   }
@@ -129,20 +144,44 @@ const OrderDataTable = () => {
 
   const handleStatusChange = (value: OrderStatus | "ALL" | null) => {
     if (value === null) return
-
-    setStatus(value)
-    updatePagination(1)
+    updatePagination(1, pageSize, value)
   }
 
   const handleResetFilters = () => {
-    setStatus("ALL")
-    updatePagination(1)
+    setSearch("")
+    updatePagination(1, pageSize, "ALL")
   }
 
-  const hasActiveFilter = status !== "ALL"
+  const hasActiveFilter = status !== "ALL" || search.trim() !== ""
 
   return (
     <div className="space-y-4">
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="tablist"
+        aria-label="Filter orders by status"
+      >
+        {(["ALL", ...ORDER_STATUSES] as const).map((tabStatus) => {
+          const active = status === tabStatus
+          return (
+            <button
+              key={tabStatus}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => handleStatusChange(tabStatus)}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                active
+                  ? "border-primary/30 bg-accent text-accent-foreground"
+                  : "border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
+            >
+              {tabStatus === "ALL" ? "All orders" : tabStatus.toLowerCase()}
+            </button>
+          )
+        })}
+      </div>
+
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           {/* Search */}
@@ -150,16 +189,17 @@ const OrderDataTable = () => {
             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
 
             <Input
-              placeholder="Search orders..."
+              placeholder="Search order # or customer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pr-9 pl-9 sm:w-64"
+              className="w-full pr-9 pl-9 sm:w-72"
             />
 
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
+                aria-label="Clear search"
                 className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <X className="size-4" />
@@ -167,35 +207,12 @@ const OrderDataTable = () => {
             )}
           </div>
 
-          {/* Status Filter */}
-          <Select value={status} onValueChange={handleStatusChange}>
-            <SelectTrigger className="w-45">
-              <SelectValue placeholder="Filter by status" />
-            </SelectTrigger>
-
-            <SelectContent>
-              <SelectItem value="ALL">All Status</SelectItem>
-
-              {ORDER_STATUSES.map((item) => (
-                <SelectItem key={item} value={item}>
-                  {item}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
           {hasActiveFilter && (
             <Button variant="ghost" size="sm" onClick={handleResetFilters}>
-              Reset
+              Reset filters
             </Button>
           )}
         </div>
-
-        {isFetching && (
-          <span className="text-sm text-muted-foreground">
-            Updating orders...
-          </span>
-        )}
       </div>
 
       {/* Table */}
@@ -231,7 +248,28 @@ const OrderDataTable = () => {
               </TableRow>
             ) : table.getRowModel().rows.length > 0 ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow
+                  key={row.id}
+                  className="cursor-pointer"
+                  tabIndex={0}
+                  role="link"
+                  aria-label={`View order ${row.original.orderNumber}`}
+                  onClick={(event) => {
+                    if (
+                      (event.target as HTMLElement).closest(
+                        "button,a,[role='menuitem']"
+                      )
+                    )
+                      return
+                    navigate(`/order/${row.original.id}`)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault()
+                      navigate(`/order/${row.original.id}`)
+                    }
+                  }}
+                >
                   {row.getAllCells().map((cell) => (
                     <TableCell key={cell.id}>
                       <table.FlexRender cell={cell} />

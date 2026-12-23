@@ -1,7 +1,7 @@
 import ProductTable from "../../components/products/productTable"
 const Products = () => {
   return (
-    <div className="mx-auto w-full max-w-7xl">
+    <div className="w-full min-w-0">
       <ProductTable />
     </div>
   )

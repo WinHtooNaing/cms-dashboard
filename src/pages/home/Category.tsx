@@ -1,7 +1,10 @@
 import { useCallback, useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { FolderTree } from "lucide-react"
 import { toast } from "sonner"
 
+import { PageHeader } from "@/components/common/PageHeader"
+import { Card, CardContent } from "@/components/ui/card"
 import { getCmsCategoryColumns } from "@/components/home/category/columns"
 import { DataTable } from "@/components/home/category/data-table"
 import {
@@ -157,42 +160,40 @@ const Category = () => {
     isSectionError || isSectionMissing || isCategoriesError || isItemsError
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Home Page Categories
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Choose the categories to display on the home page.
-          </p>
-        </div>
-      </div>
-      <div>
-        {isPending ? (
-          <div className="overflow-hidden rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Image</TableHead>
-                  <TableHead>Select</TableHead>
-                </TableRow>
-              </TableHeader>
+    <div className="w-full space-y-6">
+      <PageHeader
+        eyebrow="Content Management"
+        icon={FolderTree}
+        title="Home Page Categories"
+        description="Choose which catalog categories appear in your storefront homepage showcase."
+      />
+      <Card className="gap-0 overflow-hidden rounded-2xl border border-border py-0 shadow-sm shadow-slate-950/5 ring-0">
+        <CardContent className="p-5">
+          {isPending ? (
+            <div className="overflow-hidden rounded-xl border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Image</TableHead>
+                    <TableHead>Select</TableHead>
+                  </TableRow>
+                </TableHeader>
 
-              <TableBody>
-                <CmsCategoryTableSkeleton rowCount={5} />
-              </TableBody>
-            </Table>
-          </div>
-        ) : hasError ? (
-          <div className="rounded-md border p-6 text-center text-sm text-destructive">
-            Failed to load home page categories.
-          </div>
-        ) : (
-          <DataTable columns={columns} data={categories} />
-        )}
-      </div>
+                <TableBody>
+                  <CmsCategoryTableSkeleton rowCount={5} />
+                </TableBody>
+              </Table>
+            </div>
+          ) : hasError ? (
+            <div className="rounded-xl border p-6 text-center text-sm text-destructive">
+              Failed to load home page categories.
+            </div>
+          ) : (
+            <DataTable columns={columns} data={categories} />
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

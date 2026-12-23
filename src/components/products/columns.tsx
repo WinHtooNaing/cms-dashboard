@@ -9,6 +9,7 @@ import {
   SquarePen,
 } from "lucide-react"
 import { useState } from "react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Link } from "react-router-dom"
 
@@ -105,7 +106,7 @@ export const columns = columnHelper.columns([
   // Number
   columnHelper.display({
     id: "NO",
-    header: () => <p>NO</p>,
+    header: () => <p>#</p>,
     cell: ({ row }) => <p>{row.index + 1}</p>,
     enableHiding: false,
   }),
@@ -113,7 +114,14 @@ export const columns = columnHelper.columns([
   // Product Name
   columnHelper.accessor("name", {
     header: "Product Name",
-    cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
+    cell: ({ row }) => (
+      <Link
+        to={`/products/${row.original.id}`}
+        className="font-semibold text-foreground transition-colors hover:text-primary hover:underline"
+      >
+        {row.original.name}
+      </Link>
+    ),
   }),
 
   // Description
@@ -145,7 +153,7 @@ export const columns = columnHelper.columns([
   columnHelper.accessor("price", {
     header: "Price",
     cell: ({ row }) => (
-      <div className="font-medium">
+      <div className="font-semibold tabular-nums">
         {Number(row.original.price).toLocaleString()} Ks
       </div>
     ),
@@ -157,17 +165,21 @@ export const columns = columnHelper.columns([
     header: "Stock",
     cell: ({ row }) => {
       const quantity = row.original.stock?.availableQuantity ?? 0
+      const tone =
+        quantity === 0
+          ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300"
+          : quantity <= 10
+            ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300"
+            : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300"
 
       return (
-        <div
-          className={
-            quantity <= 10
-              ? "font-medium text-red-500"
-              : "font-medium text-green-600"
-          }
-        >
-          {quantity}
-        </div>
+        <Badge variant="outline" className={`font-medium tabular-nums ${tone}`}>
+          {quantity === 0
+            ? "Out of stock"
+            : quantity <= 10
+              ? `Low: ${quantity}`
+              : `${quantity} in stock`}
+        </Badge>
       )
     },
   }),

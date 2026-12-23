@@ -6,6 +6,8 @@ import {
   SidebarFooter,
   SidebarHeader,
   SidebarRail,
+  SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar"
 
 import { Logo } from "./logo"
@@ -60,6 +62,7 @@ function filterNavigationGroups(
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { state } = useSidebar()
   const { data: currentUser } = useCurrentUser()
   const { pathname } = useLocation()
 
@@ -107,8 +110,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="min-h-16 justify-center border-b border-sidebar-border/70 bg-sidebar px-4 py-2">
-        <Logo />
+      <SidebarHeader
+        className={`min-h-17 justify-center border-b border-sidebar-border bg-sidebar py-2 ${
+          state === "collapsed" ? "px-1" : "px-4"
+        }`}
+      >
+        {state === "collapsed" ? (
+          <div className="group relative flex size-9 items-center justify-center">
+            <Logo />
+            <SidebarTrigger className="absolute inset-0 z-10 size-9 rounded-lg border border-sidebar-border bg-sidebar text-sidebar-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-sidebar-accent focus-visible:opacity-100" />
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <Logo />
+            <SidebarTrigger className="size-9 rounded-lg border border-sidebar-border bg-sidebar text-sidebar-foreground hover:bg-sidebar-accent" />
+          </div>
+        )}
       </SidebarHeader>
 
       <SidebarContent className="overflow-x-hidden">
@@ -125,7 +142,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           ))}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border px-3 py-3">
+      <SidebarFooter
+        className={`border-t border-sidebar-border py-3 ${
+          state === "collapsed" ? "px-2" : "px-3"
+        }`}
+      >
         {user && (
           <NavUser
             user={{

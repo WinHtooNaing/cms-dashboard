@@ -1,12 +1,14 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Plus } from "lucide-react"
+import { Image as ImageIcon, Plus } from "lucide-react"
 
+import { PageHeader } from "@/components/common/PageHeader"
 import CarouselDeleteDialog from "@/components/home/carousel/CarouselDeleteDialog"
 import CarouselFormDialog from "@/components/home/carousel/CarouselFormDialog"
 import { getCarouselColumns } from "@/components/home/carousel/columns"
 import { DataTable } from "@/components/home/carousel/data-table"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { getApiErrorMessage } from "@/lib/api-error"
 import {
   createImageCarousel,
@@ -133,48 +135,48 @@ const CarouselManagement = () => {
   const columns = getCarouselColumns(handleEdit, handleDeletePrompt)
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight md:text-2xl">
-            Carousel Management
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your homepage carousel images, titles, and descriptions.
-          </p>
-        </div>
-        <Button onClick={handleAdd}>
-          <Plus className="size-4" />
-          Add New Carousel
-        </Button>
-      </div>
+    <div className="w-full space-y-6">
+      <PageHeader
+        eyebrow="Content Management"
+        icon={ImageIcon}
+        title="Carousel Management"
+        description="Manage your homepage hero carousel images, titles, and callout descriptions."
+        actions={
+          <Button onClick={handleAdd}>
+            <Plus className="size-4" />
+            Add New Carousel
+          </Button>
+        }
+      />
 
-      <div className="container mx-auto">
-        {isLoading ? (
-          <CarouselManagementSkeleton />
-        ) : isError ? (
-          <div className="space-y-3 py-12 text-center">
-            <p className="text-sm text-destructive">
-              {getApiErrorMessage(error)}
-            </p>
-            <Button variant="outline" onClick={() => void refetch()}>
-              Try again
-            </Button>
-          </div>
-        ) : carousels.length === 0 ? (
-          <div className="rounded-md border py-12 text-center">
-            <p className="text-sm text-muted-foreground">
-              No carousels yet. Add one to get started.
-            </p>
-            <Button className="mt-4" onClick={handleAdd}>
-              <Plus className="size-4" />
-              Add New Carousel
-            </Button>
-          </div>
-        ) : (
-          <DataTable columns={columns} data={carousels} />
-        )}
-      </div>
+      <Card className="gap-0 overflow-hidden rounded-2xl border border-border py-0 shadow-sm shadow-slate-950/5 ring-0">
+        <CardContent className="p-5">
+          {isLoading ? (
+            <CarouselManagementSkeleton />
+          ) : isError ? (
+            <div className="space-y-3 py-12 text-center">
+              <p className="text-sm text-destructive">
+                {getApiErrorMessage(error)}
+              </p>
+              <Button variant="outline" onClick={() => void refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : carousels.length === 0 ? (
+            <div className="rounded-xl border border-dashed py-12 text-center">
+              <p className="text-sm text-muted-foreground">
+                No carousels yet. Add one to get started.
+              </p>
+              <Button className="mt-4" onClick={handleAdd}>
+                <Plus className="size-4" />
+                Add New Carousel
+              </Button>
+            </div>
+          ) : (
+            <DataTable columns={columns} data={carousels} onRowClick={handleEdit} />
+          )}
+        </CardContent>
+      </Card>
 
       <CarouselFormDialog
         open={formOpen}

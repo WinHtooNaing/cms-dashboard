@@ -19,7 +19,7 @@ const formatDate = (dateString: string) => {
 export const columns = columnHelper.columns([
   columnHelper.display({
     id: "no",
-    header: "No",
+    header: "#",
     cell: ({ row }) => <span>{row.index + 1}</span>,
   }),
   {

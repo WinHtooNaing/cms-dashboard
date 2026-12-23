@@ -126,7 +126,23 @@ export function UsersTable({
                 const role = roles.find((item) => item.id === user.roleId)
 
                 return (
-                  <TableRow key={user.id}>
+                  <TableRow
+                    key={user.id}
+                    className="cursor-pointer"
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`View details for ${user.name}`}
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest("button,a,[role='menuitem']")) return
+                      onView(user)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault()
+                        onView(user)
+                      }
+                    }}
+                  >
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar>
