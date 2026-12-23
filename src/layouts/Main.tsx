@@ -7,7 +7,6 @@ import { ThemeToggle } from "@/components/navbar/ThemeToggle"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
 import { navigationGroups } from "@/config/navigation"
-import { useCurrentUser } from "@/hooks/useCurrentUser"
 
 function getPageContext(pathname: string) {
   const entries = navigationGroups.flatMap((group) =>
