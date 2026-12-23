@@ -5,7 +5,6 @@ import { AppSidebar } from "@/components/navbar/app-sidebar"
 import { CommandPalette } from "@/components/navbar/CommandPalette"
 import { ThemeToggle } from "@/components/navbar/ThemeToggle"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { navigationGroups } from "@/config/navigation"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
@@ -54,14 +53,6 @@ export default function Main() {
   const { pathname } = useLocation()
   const [commandOpen, setCommandOpen] = useState(false)
   const page = getPageContext(pathname)
-  const { data } = useCurrentUser()
-  const user = data?.user
-  const initials = user?.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase()
 
   return (
     <SidebarProvider>
@@ -110,28 +101,6 @@ export default function Main() {
             </Button>
 
             <ThemeToggle />
-
-            {user && (
-              <Link
-                to="/profile"
-                aria-label="Open your profile"
-                className="flex items-center gap-2.5 rounded-full border border-transparent p-0.5 pr-1 transition-colors hover:border-border hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-primary sm:pr-3"
-              >
-                <Avatar className="size-8 ring-2 ring-primary/15">
-                  <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden text-left leading-tight lg:block">
-                  <p className="max-w-28 truncate text-xs font-semibold text-foreground">
-                    {user.name}
-                  </p>
-                  <p className="text-[10px] font-medium text-muted-foreground">
-                    {user.role}
-                  </p>
-                </div>
-              </Link>
-            )}
           </div>
         </header>
         <div className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
