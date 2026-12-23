@@ -45,7 +45,9 @@ export function NavUser({ user }: { user: User }) {
       toast.success("Logged out successfully")
     } catch (error) {
       console.error("Logout error:", error)
-      toast.error("You were logged out here, but the server session may remain.")
+      toast.error(
+        "You were logged out here, but the server session may remain."
+      )
     }
   }
 

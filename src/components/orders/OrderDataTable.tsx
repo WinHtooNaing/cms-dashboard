@@ -156,7 +156,11 @@ const OrderDataTable = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter orders by status">
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="tablist"
+        aria-label="Filter orders by status"
+      >
         {(["ALL", ...ORDER_STATUSES] as const).map((tabStatus) => {
           const active = status === tabStatus
           return (
@@ -209,12 +213,6 @@ const OrderDataTable = () => {
             </Button>
           )}
         </div>
-
-        {isFetching && (
-          <span className="text-sm text-primary">
-            Updating orders...
-          </span>
-        )}
       </div>
 
       {/* Table */}
@@ -257,7 +255,12 @@ const OrderDataTable = () => {
                   role="link"
                   aria-label={`View order ${row.original.orderNumber}`}
                   onClick={(event) => {
-                    if ((event.target as HTMLElement).closest("button,a,[role='menuitem']")) return
+                    if (
+                      (event.target as HTMLElement).closest(
+                        "button,a,[role='menuitem']"
+                      )
+                    )
+                      return
                     navigate(`/order/${row.original.id}`)
                   }}
                   onKeyDown={(event) => {
