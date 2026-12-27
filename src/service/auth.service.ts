@@ -90,7 +90,9 @@ export async function logoutUser() {
       const refreshedAccessToken = refreshResponse.data.data.accessToken
 
       if (!refreshedAccessToken) {
-        throw new Error("Refresh response did not contain an access token")
+        throw new Error("Refresh response did not contain an access token", {
+          cause: error,
+        })
       }
 
       await api.post("/auth/logout", logoutPayload, {

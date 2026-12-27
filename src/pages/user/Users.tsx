@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 
@@ -38,6 +38,7 @@ import { UserDetailsDialog } from "@/components/users/user-details-dialog"
 import { AssignRoleDialog } from "@/components/users/assign-role-dialog"
 import { CreateUserDialog } from "@/components/users/create-user-dialog"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
+import { getApiErrorMessage } from "@/lib/api-error"
 
 export default function UsersPage() {
   const queryClient = useQueryClient()
@@ -95,26 +96,28 @@ export default function UsersPage() {
   // URL UPDATE HELPER
   // ----------------------------------
 
-  const updateParams = (
-    updates: Record<string, string | null>,
-    resetPage = false
-  ) => {
-    const params = new URLSearchParams(searchParams)
+  const updateParams = useCallback(
+    (updates: Record<string, string | null>, resetPage = false) => {
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev)
 
-    if (resetPage) {
-      params.set("page", "1")
-    }
+        if (resetPage) {
+          params.set("page", "1")
+        }
 
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value === null || value === "" || value === "ALL") {
-        params.delete(key)
-      } else {
-        params.set(key, value)
-      }
-    })
+        Object.entries(updates).forEach(([key, value]) => {
+          if (value === null || value === "" || value === "ALL") {
+            params.delete(key)
+          } else {
+            params.set(key, value)
+          }
+        })
 
-    setSearchParams(params)
-  }
+        return params
+      })
+    },
+    [setSearchParams]
+  )
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -131,11 +134,18 @@ export default function UsersPage() {
     }, 400)
 
     return () => clearTimeout(timeout)
-  }, [searchInput, search])
+  }, [searchInput, search, updateParams])
 
+  // Sync the search draft when browser history changes the URL.
   useEffect(() => {
-    setSearchInput(search)
-  }, [search])
+    const syncSearchFromUrl = () => {
+      const params = new URLSearchParams(window.location.search)
+      setSearchInput(params.get("search") ?? "")
+    }
+
+    window.addEventListener("popstate", syncSearchFromUrl)
+    return () => window.removeEventListener("popstate", syncSearchFromUrl)
+  }, [])
 
   const queryParams: GetUsersParams = {
     page,
@@ -194,7 +204,7 @@ export default function UsersPage() {
         page: "1",
       })
     }
-  }, [pagination?.totalPages, page])
+  }, [pagination, page, updateParams])
 
   // ----------------------------------
   // FETCH ROLES
@@ -229,8 +239,8 @@ export default function UsersPage() {
       })
     },
 
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || "Failed to create user")
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error))
     },
   })
 
@@ -476,9 +486,14 @@ export default function UsersPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onSubmit={async (values: CreateUserFormValues) => {
-          const { confirmPassword, ...payload } = values
-
-          await createUserMutation.mutateAsync(payload)
+          const { name, email, phone, password, roleId } = values
+          await createUserMutation.mutateAsync({
+            name,
+            email,
+            phone,
+            password,
+            roleId,
+          })
         }}
       />
     </div>

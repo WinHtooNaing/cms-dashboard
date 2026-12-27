@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 
 import {
   FileText,
@@ -605,6 +605,7 @@ const FooterManagement = () => {
       {/* Support Dialog */}
 
       <SupportLinkDialog
+        key={`${activeDialog === "support"}:${selectedSupport?.id ?? "new"}`}
         open={activeDialog === "support"}
         onOpenChange={(open) => {
           setActiveDialog(open ? "support" : null)
@@ -618,6 +619,7 @@ const FooterManagement = () => {
       {/* Social Dialog */}
 
       <SocialLinkDialog
+        key={`${activeDialog === "social"}:${selectedSocial?.id ?? "new"}`}
         open={activeDialog === "social"}
         onOpenChange={(open) => {
           setActiveDialog(open ? "social" : null)
@@ -985,25 +987,17 @@ const SupportLinkDialog = ({
   selectedLink,
   onSave,
 }: SupportLinkDialogProps) => {
-  const [name, setName] = useState("")
+  const [name, setName] = useState(selectedLink?.name ?? "")
   const [destinationType, setDestinationType] =
-    useState<SupportDestinationType>("internal")
-  const [pageKey, setPageKey] = useState("")
-  const [url, setUrl] = useState("")
+    useState<SupportDestinationType>(
+      selectedLink?.destinationType ?? "internal"
+    )
+  const [pageKey, setPageKey] = useState(selectedLink?.pageKey ?? "")
+  const [url, setUrl] = useState(selectedLink?.url ?? "")
 
   const [error, setError] = useState("")
 
   const isEditing = Boolean(selectedLink)
-
-  useEffect(() => {
-    if (!open) return
-
-    setName(selectedLink?.name ?? "")
-    setDestinationType(selectedLink?.destinationType ?? "internal")
-    setPageKey(selectedLink?.pageKey ?? "")
-    setUrl(selectedLink?.url ?? "")
-    setError("")
-  }, [open, selectedLink])
 
   const handleSubmit = () => {
     if (!name.trim()) {
@@ -1171,19 +1165,13 @@ const SocialLinkDialog = ({
   existingLinks,
   onSave,
 }: SocialLinkDialogProps) => {
-  const [platform, setPlatform] = useState<SocialPlatform>("facebook")
-  const [url, setUrl] = useState("")
+  const [platform, setPlatform] = useState<SocialPlatform>(
+    selectedLink?.platform ?? "facebook"
+  )
+  const [url, setUrl] = useState(selectedLink?.url ?? "")
   const [error, setError] = useState("")
 
   const isEditing = Boolean(selectedLink)
-
-  useEffect(() => {
-    if (!open) return
-
-    setPlatform(selectedLink?.platform ?? "facebook")
-    setUrl(selectedLink?.url ?? "")
-    setError("")
-  }, [open, selectedLink])
 
   const handleSubmit = () => {
     try {

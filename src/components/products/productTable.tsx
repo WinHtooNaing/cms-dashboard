@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 
 import {
@@ -156,21 +156,24 @@ export default function ProductTable() {
   // URL HELPERS
   // --------------------------------------------------
 
-  const updateParams = (updates: Record<string, string | undefined>) => {
-    setSearchParams((prev) => {
-      const params = new URLSearchParams(prev)
+  const updateParams = useCallback(
+    (updates: Record<string, string | undefined>) => {
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev)
 
-      Object.entries(updates).forEach(([key, value]) => {
-        if (value === undefined || value === "") {
-          params.delete(key)
-        } else {
-          params.set(key, value)
-        }
+        Object.entries(updates).forEach(([key, value]) => {
+          if (value === undefined || value === "") {
+            params.delete(key)
+          } else {
+            params.set(key, value)
+          }
+        })
+
+        return params
       })
-
-      return params
-    })
-  }
+    },
+    [setSearchParams]
+  )
 
   const updateFilter = (key: string, value: string) => {
     updateParams({
@@ -202,18 +205,21 @@ export default function ProductTable() {
     return () => clearTimeout(timer)
 
     // searchValue is intentionally included to synchronize browser navigation.
-  }, [search, searchValue])
+  }, [search, searchValue, updateParams])
 
-  // Synchronize search input when navigating browser history.
+  // Keep draft filter inputs in sync when browser history changes the URL.
   useEffect(() => {
-    setSearch(searchValue)
-  }, [searchValue])
+    const syncInputsFromUrl = () => {
+      const params = new URLSearchParams(window.location.search)
 
-  // Synchronize price inputs when navigating browser history.
-  useEffect(() => {
-    setMinPriceInput(minPrice)
-    setMaxPriceInput(maxPrice)
-  }, [minPrice, maxPrice])
+      setSearch(params.get("search") ?? "")
+      setMinPriceInput(params.get("minPrice") ?? "")
+      setMaxPriceInput(params.get("maxPrice") ?? "")
+    }
+
+    window.addEventListener("popstate", syncInputsFromUrl)
+    return () => window.removeEventListener("popstate", syncInputsFromUrl)
+  }, [])
 
   // --------------------------------------------------
   // CATEGORY QUERY

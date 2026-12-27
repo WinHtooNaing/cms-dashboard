@@ -61,6 +61,25 @@ function filterNavigationGroups(
     .filter((group) => group.items.length > 0)
 }
 
+function getActiveItemKey(pathname: string): string | null {
+  for (const group of navigationGroups) {
+    const activeItem = group.items.find(
+      (item) =>
+        (item.items?.length ?? 0) > 1 &&
+        item.items?.some(
+          (subItem) =>
+            pathname === subItem.url || pathname.startsWith(`${subItem.url}/`)
+        )
+    )
+
+    if (activeItem) {
+      return `${group.title}:${activeItem.title}`
+    }
+  }
+
+  return null
+}
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { state } = useSidebar()
   const { data: currentUser } = useCurrentUser()
@@ -74,39 +93,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     navigationGroups,
     hasPermission
   )
-  const [openItem, setOpenItem] = React.useState<string | null>(() => {
-    for (const group of navigationGroups) {
-      const activeItem = group.items.find(
-        (item) =>
-          (item.items?.length ?? 0) > 1 &&
-          item.items?.some((subItem) => subItem.url === pathname)
-      )
-
-      if (activeItem) {
-        return `${group.title}:${activeItem.title}`
-      }
-    }
-
-    return null
-  })
-
-  React.useEffect(() => {
-    for (const group of navigationGroups) {
-      const activeItem = group.items.find(
-        (item) =>
-          (item.items?.length ?? 0) > 1 &&
-          item.items?.some(
-            (subItem) =>
-              pathname === subItem.url || pathname.startsWith(`${subItem.url}/`)
-          )
-      )
-
-      if (activeItem) {
-        setOpenItem(`${group.title}:${activeItem.title}`)
-        return
-      }
-    }
-  }, [pathname])
+  const activeItemKey = getActiveItemKey(pathname)
+  const [openItemState, setOpenItemState] = React.useState(() => ({
+    pathname,
+    value: activeItemKey,
+  }))
+  const openItem =
+    openItemState.pathname === pathname
+      ? openItemState.value
+      : (activeItemKey ?? openItemState.value)
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -137,7 +132,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               title={group.title}
               items={group.items}
               openItem={openItem}
-              onOpenItemChange={setOpenItem}
+              onOpenItemChange={(value) =>
+                setOpenItemState({ pathname, value })
+              }
             />
           ))}
       </SidebarContent>
