@@ -63,9 +63,6 @@ export function OverviewHeader({
   return (
     <section className="flex flex-col gap-5">
       <div>
-        <p className="mb-1.5 text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
-          Commerce & storefront analytics
-        </p>
         <h1 className="text-[1.85rem] leading-tight font-bold tracking-[-0.04em] text-foreground sm:text-[2rem]">
           Dashboard overview
         </h1>
