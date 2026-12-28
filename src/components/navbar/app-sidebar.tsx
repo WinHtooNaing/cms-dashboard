@@ -111,10 +111,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         }`}
       >
         {state === "collapsed" ? (
-          <div className="group relative flex size-9 items-center justify-center">
-            <Logo />
-            <SidebarTrigger className="absolute inset-0 z-10 size-9 rounded-lg border border-sidebar-border bg-sidebar text-sidebar-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-sidebar-accent focus-visible:opacity-100" />
-          </div>
+          <SidebarTrigger className="size-9 rounded-lg border border-sidebar-border bg-sidebar text-sidebar-foreground hover:bg-sidebar-accent" />
         ) : (
           <div className="flex items-center justify-between gap-3">
             <Logo />
