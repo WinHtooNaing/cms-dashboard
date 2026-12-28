@@ -1,17 +1,25 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import type { Product } from "@/types/product"
 import {
+  CircleCheck,
+  CircleX,
   Eye,
-  EyeOffIcon,
   MoreHorizontal,
   PackagePlus,
   SlidersHorizontal,
   SquarePen,
 } from "lucide-react"
 import { useState } from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Link } from "react-router-dom"
+import { getApiErrorMessage } from "@/lib/api-error"
+import {
+  activateProduct,
+  deactivateProduct,
+} from "@/service/product.service"
 
 import {
   DropdownMenu,
@@ -30,10 +38,27 @@ import StockAdjustmentDialog from "./StockAdjustmentDialog"
 import { features } from "./product-table-features"
 import DeleteDialog from "../deleteDialog/DeleteDialog"
 function ProductActions({ product }: { product: Product }) {
+  const queryClient = useQueryClient()
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isInitializeOpen, setIsInitializeOpen] = useState(false)
   const [isAdjustOpen, setIsAdjustOpen] = useState(false)
+  const [deactivateOpen, setDeactivateOpen] = useState(false)
   const quantity = product.stock?.availableQuantity ?? 0
+
+  const statusMutation = useMutation({
+    mutationFn: (isActive: boolean) =>
+      isActive ? activateProduct(product.id) : deactivateProduct(product.id),
+    onSuccess: async (updatedProduct, isActive) => {
+      toast.success(
+        `Product ${isActive ? "activated" : "deactivated"} successfully`
+      )
+      queryClient.setQueryData(["product", product.id], updatedProduct)
+      await queryClient.invalidateQueries({ queryKey: ["products"] })
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error))
+    },
+  })
 
   return (
     <>
@@ -70,10 +95,20 @@ function ProductActions({ product }: { product: Product }) {
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => DeleteDialog}>
-              <EyeOffIcon className="mr-2 size-4" />
-              InActive
-            </DropdownMenuItem>
+            {product.isActive ? (
+              <DropdownMenuItem onClick={() => setDeactivateOpen(true)}>
+                <CircleX className="mr-2 size-4" />
+                Deactivate
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                disabled={statusMutation.isPending}
+                onClick={() => statusMutation.mutate(true)}
+              >
+                <CircleCheck className="mr-2 size-4" />
+                Activate
+              </DropdownMenuItem>
+            )}
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -97,6 +132,16 @@ function ProductActions({ product }: { product: Product }) {
           onClose={() => setIsAdjustOpen(false)}
         />
       </Dialog>
+      <DeleteDialog
+        open={deactivateOpen}
+        onOpenChange={setDeactivateOpen}
+        title="Deactivate Product?"
+        description={`Are you sure you want to deactivate "${product.name}"? It may no longer be available in the storefront.`}
+        confirmText={
+          statusMutation.isPending ? "Deactivating..." : "Deactivate"
+        }
+        onConfirm={() => statusMutation.mutate(false)}
+      />
     </>
   )
 }

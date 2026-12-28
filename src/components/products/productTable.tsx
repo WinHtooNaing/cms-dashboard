@@ -71,6 +71,14 @@ const features = tableFeatures({
 })
 
 const PAGE_SIZES = [8, 10, 20, 50, 100]
+const SORT_OPTIONS = [
+  { label: "Newest first", value: "createdAt-desc" },
+  { label: "Oldest first", value: "createdAt-asc" },
+  { label: "Name: A to Z", value: "name-asc" },
+  { label: "Name: Z to A", value: "name-desc" },
+  { label: "Price: Low to High", value: "price-asc" },
+  { label: "Price: High to Low", value: "price-desc" },
+] as const
 
 // Normalize category/brand API responses.
 // Supports either an array or an object containing items.
@@ -120,6 +128,7 @@ export default function ProductTable() {
   const categoryId = searchParams.get("categoryId") ?? ""
   const brandId = searchParams.get("brandId") ?? ""
   const hasDiscount = searchParams.get("hasDiscount") ?? ""
+  const isActive = searchParams.get("isActive") ?? ""
 
   const minPrice = searchParams.get("minPrice") ?? ""
 
@@ -135,6 +144,7 @@ export default function ProductTable() {
     categoryId,
     brandId,
     hasDiscount,
+    isActive,
     minPrice,
     maxPrice,
   ].filter(Boolean).length
@@ -261,6 +271,7 @@ export default function ProductTable() {
       categoryId,
       brandId,
       hasDiscount,
+      isActive,
       minPrice,
       maxPrice,
       sortBy,
@@ -279,6 +290,8 @@ export default function ProductTable() {
         brandId: brandId || undefined,
 
         hasDiscount: hasDiscount === "" ? undefined : hasDiscount === "true",
+
+        isActive: isActive === "" ? undefined : isActive === "true",
 
         minPrice: minPrice ? Number(minPrice) : undefined,
 
@@ -383,6 +396,7 @@ export default function ProductTable() {
       categoryId: undefined,
       brandId: undefined,
       hasDiscount: undefined,
+      isActive: undefined,
       minPrice: undefined,
       maxPrice: undefined,
       sortBy: undefined,
@@ -396,6 +410,7 @@ export default function ProductTable() {
     !!categoryId ||
     !!brandId ||
     !!hasDiscount ||
+    !!isActive ||
     !!minPrice ||
     !!maxPrice
 
@@ -476,6 +491,7 @@ export default function ProductTable() {
 
               {/* SORTING */}
               <Select
+                items={SORT_OPTIONS}
                 value={`${sortBy || "createdAt"}-${sortOrder}`}
                 onValueChange={(value) => {
                   if (!value) return
@@ -491,12 +507,11 @@ export default function ProductTable() {
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="createdAt-desc">Newest first</SelectItem>
-                  <SelectItem value="createdAt-asc">Oldest first</SelectItem>
-                  <SelectItem value="name-asc">Name: A to Z</SelectItem>
-                  <SelectItem value="name-desc">Name: Z to A</SelectItem>
-                  <SelectItem value="price-asc">Price: Low to High</SelectItem>
-                  <SelectItem value="price-desc">Price: High to Low</SelectItem>
+                  {SORT_OPTIONS.map(({ label, value }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
 
@@ -535,7 +550,7 @@ export default function ProductTable() {
           {/* EXPANDABLE FILTER PANEL */}
           {filtersOpen && (
             <div className="rounded-xl border border-border bg-muted/20 p-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {/* CATEGORY */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-muted-foreground">
@@ -610,6 +625,30 @@ export default function ProductTable() {
                       <SelectItem value="ALL">All Products</SelectItem>
                       <SelectItem value="true">Discounted</SelectItem>
                       <SelectItem value="false">No Discount</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* PRODUCT STATUS */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    Product Status
+                  </label>
+
+                  <Select
+                    value={isActive || "ALL"}
+                    onValueChange={(value) => {
+                      if (value === null) return
+                      updateFilter("isActive", value === "ALL" ? "" : value)
+                    }}
+                  >
+                    <SelectTrigger className="h-9 w-full bg-card">
+                      <SelectValue placeholder="All statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">All statuses</SelectItem>
+                      <SelectItem value="true">Active</SelectItem>
+                      <SelectItem value="false">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -717,6 +756,17 @@ export default function ProductTable() {
                   className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 font-medium hover:bg-muted"
                 >
                   {hasDiscount === "true" ? "Discounted" : "No Discount"}
+                  <X className="size-3 text-muted-foreground" />
+                </button>
+              )}
+
+              {isActive && (
+                <button
+                  type="button"
+                  onClick={() => updateFilter("isActive", "")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 font-medium hover:bg-muted"
+                >
+                  {isActive === "true" ? "Active products" : "Inactive products"}
                   <X className="size-3 text-muted-foreground" />
                 </button>
               )}
