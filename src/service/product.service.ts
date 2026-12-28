@@ -7,7 +7,7 @@ import type {
 } from "@/types/product"
 
 export async function getProducts(params: ProductQueryParams = {}) {
-  const response = await api.get("/products", {
+  const response = await api.get("/products/admin", {
     params,
   })
 
@@ -15,6 +15,16 @@ export async function getProducts(params: ProductQueryParams = {}) {
 }
 export const getProductById = async (id: string): Promise<Product> => {
   const response = await api.get(`/products/${id}`)
+  return response.data.data
+}
+
+export const activateProduct = async (id: string): Promise<Product> => {
+  const response = await api.patch(`/products/${id}/activate`)
+  return response.data.data
+}
+
+export const deactivateProduct = async (id: string): Promise<Product> => {
+  const response = await api.patch(`/products/${id}/deactivate`)
   return response.data.data
 }
 

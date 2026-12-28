@@ -67,4 +67,5 @@ export interface ProductQueryParams {
   hasDiscount?: boolean
   minPrice?: number
   maxPrice?: number
+  isActive?: boolean
 }

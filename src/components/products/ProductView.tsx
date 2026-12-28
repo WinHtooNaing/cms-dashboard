@@ -27,10 +27,11 @@ import { Card, CardContent } from "@/components/ui/card"
 import ProductViewSkeleton from "@/components/skeletons/ProductViewSkeleton"
 
 import {
+  activateProduct,
+  deactivateProduct,
   getProductById,
-  updateProduct,
-  type UpdateProductPayload,
 } from "@/service/product.service"
+import { getApiErrorMessage } from "@/lib/api-error"
 import { getCategories } from "@/service/category.service"
 import { getBrands } from "@/service/brand.service"
 import ProductDialog from "./ProductDialog"
@@ -87,34 +88,19 @@ const ProductView = () => {
   const statusMutation = useMutation({
     mutationFn: (isActive: boolean) => {
       if (!product) throw new Error("Product is not loaded.")
-
-      const payload: UpdateProductPayload = {
-        name: product.name,
-        slug: product.slug,
-        brandId: product.brandId ?? product.brand?.id ?? "",
-        sku: product.sku,
-        description: product.description,
-        price: Number(product.price),
-        originalPrice:
-          product.originalPrice != null
-            ? Number(product.originalPrice)
-            : undefined,
-        categoryId: product.categoryId ?? product.category?.id ?? "",
-        isActive,
-      }
-      return updateProduct(product.id, payload)
+      return isActive
+        ? activateProduct(product.id)
+        : deactivateProduct(product.id)
     },
-    onSuccess: async (_, isActive) => {
+    onSuccess: async (updatedProduct, isActive) => {
       toast.success(
         `Product ${isActive ? "activated" : "deactivated"} successfully`
       )
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["product", id] }),
-        queryClient.invalidateQueries({ queryKey: ["products"] }),
-      ])
+      queryClient.setQueryData(["product", id], updatedProduct)
+      await queryClient.invalidateQueries({ queryKey: ["products"] })
     },
-    onError: () => {
-      toast.error("Failed to update product status")
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error))
     },
   })
 
