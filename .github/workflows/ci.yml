@@ -3,7 +3,7 @@ name: Tech Haven CI/CD
 on:
   push:
     branches:
-      - main
+      - susil
 
   pull_request:
     branches:
