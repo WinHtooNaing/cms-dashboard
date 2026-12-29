@@ -376,7 +376,7 @@ export default function UsersPage() {
       <PageHeader
         eyebrow="Administration"
         icon={UsersIcon}
-        title="User Management"
+        title=""
         description="Manage staff and customer accounts, status, and assigned roles."
         actions={
           <>
